@@ -265,8 +265,8 @@ static float load_fuel(float w) {
     rect(cx - 1.6f * k, top + y1 * k, 3.2f * k, (y2 - y1) * k, rgba(0.78f, 0.82f, 0.88f));
     if (f > 0.005f) rect(cx - 1.6f * k, top + (y2 - (y2 - y1) * f) * k, 3.2f * k, (y2 - y1) * f * k, blue);
   };
-  body_tank(19.8f, 23.6f, frac(2)); body_tank(23.9f, 27.6f, frac(3));
-  static const float LAB[6][2] = {{-12.6f, 28.2f}, {-5.6f, 25.3f}, {0, 21.7f}, {0, 25.8f}, {5.6f, 25.3f}, {12.6f, 28.2f}};
+  body_tank(19.8f, 23.6f, frac(3)); body_tank(23.9f, 27.6f, frac(2));
+  static const float LAB[6][2] = {{-12.6f, 28.2f}, {-5.6f, 25.3f}, {0, 25.8f}, {0, 21.7f}, {5.6f, 25.3f}, {12.6f, 28.2f}};
   static char tips[6][160];
   for (int i = 0; i < 6; i++) {
     float px = cx + LAB[i][0] * k, py = top + LAB[i][1] * k;

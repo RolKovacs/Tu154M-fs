@@ -1,5 +1,5 @@
-#include <cstring>
 #include "xt.h"
+#include <cstring>
 #include "../avx/navdb.h"
 
 namespace t154 {
@@ -29,8 +29,6 @@ KEY(m, 13) KEY(n, 14) KEY(o, 15) KEY(p, 16) KEY(q, 17) KEY(r, 18) KEY(s, 19) KEY
 KEY(x, 24) KEY(y, 25) KEY(z, 26)
 #undef KEY
 
-// Convergence (fork) for the tablet: airports from the simulator's airport list, variation from mag_dec.dat (east +):
-//   fork = var_dep - var_arr - (lon_dep - lon_arr) * sin(mean lat); the destination elevation also goes to the QFE page.
 bool icao_of(int w, char *out) {
   for (int i = 0; i < 4; i++) {
     const int c = (int)std::floor(xg(F[4 * w + i]));
@@ -56,7 +54,7 @@ void calc_fork(int phase, double) {
     return;
   }
   double dlon = a->lon - b->lon;
-  if (dlon > 180) dlon -= 360; else if (dlon < -180) dlon += 360;   // shorter way round the antimeridian
+  if (dlon > 180) dlon -= 360; else if (dlon < -180) dlon += 360;
   const double fork = va - vb - dlon * std::sin((a->lat + b->lat) * 0.5 * M_PI / 180);
   xs(D_simc_t154_efb_fork_result, fork);
   xs(D_simc_t154_efb_qfe_elev, std::floor(b->elev_m / 0.3048 * 0.2) * 5);

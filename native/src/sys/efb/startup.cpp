@@ -169,6 +169,7 @@ static Job J;
 static int gDefault = ST_COLD;
 static double gClock = 0;
 static bool gLoadDone = false;
+static bool gGuardArm = false;
 static int gEarly = -1;
 static int gLastKey = -1, gLastState = 0;
 static double gLastT = -100;
@@ -317,6 +318,8 @@ static void start_job(int kind, bool from_load) {
 void startup_apply(int which) {
   if (which < 0 || which > 2) return;
   if (guest()) { toast(L(STATE_NAME[which]), L(TX_ss_guest), GL_info); return; }
+  if (!gLoadDone) { gLoadDone = true; log("efb: startup state %d chosen before the load default: load default dropped", which); }
+  gGuardArm = false;
   start_job(which, false);
 }
 bool startup_busy() { return J.active; }
@@ -352,7 +355,6 @@ static void air_flight_config(bool lists) {
   starter.s(0); if (!gAirGround) { gpu_on.s(0); park.s(0); } bus27_connect.s(1); groza1.s(1); groza2.s(1); wxr_mode.s(1);
   tks_state.s(1);
 }
-static bool gGuardArm = false;
 static double gGuardT = -1;
 static void load_guard(double dt) {
   if (!gGuardArm || J.active) return;

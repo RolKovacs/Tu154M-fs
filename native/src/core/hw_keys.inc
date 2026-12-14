@@ -4,6 +4,8 @@ namespace t154 {
 void hw_yoke(int axis, double v);
 void hw_yoke_step(int axis, double d);
 void hw_yoke_center(int mask);
+void hw_yoke_hold(int ch, int dir);
+void hw_rudder_half(int side, double sv);
 void hw_trim_step(int axis, int dir);
 void hw_trim_set(int axis, double v);
 void hw_ap_off();
@@ -57,8 +59,12 @@ void hw_key(ID32 ev, UINT32 d0, UINT32, UINT32, UINT32, UINT32, PVOID) {
   case KEY_ELEV_DOWN: case KEY_ELEVATOR_DOWN: t154::hw_yoke_step(0, -0.02); break;
   case KEY_AILERONS_LEFT: case KEY_AILERON_LEFT: t154::hw_yoke_step(1, -0.02); break;
   case KEY_AILERONS_RIGHT: case KEY_AILERON_RIGHT: t154::hw_yoke_step(1, 0.02); break;
-  case KEY_RUDDER_LEFT: t154::hw_yoke_step(2, -0.02); break;
-  case KEY_RUDDER_RIGHT: t154::hw_yoke_step(2, 0.02); break;
+  case KEY_RUDDER_LEFT: t154::hw_yoke_hold(2, -1); break;
+  case KEY_RUDDER_RIGHT: t154::hw_yoke_hold(2, 1); break;
+  case KEY_STEERING_DEC: t154::hw_yoke_hold(3, -1); break;
+  case KEY_STEERING_INC: t154::hw_yoke_hold(3, 1); break;
+  case KEY_RUDDER_AXIS_MINUS: t154::hw_rudder_half(-1, sv); break;
+  case KEY_RUDDER_AXIS_PLUS: t154::hw_rudder_half(1, sv); break;
   case KEY_CENTER_AILER_RUDDER: t154::hw_yoke_center(6); break;
   case KEY_AILERON_CENTER: t154::hw_yoke_center(2); break;
   case KEY_RUDDER_CENTER: t154::hw_yoke_center(4); break;
@@ -107,6 +113,7 @@ const char *const kNames[] = {
   "AXIS_ELEVATOR_SET", "ELEVATOR_SET", "AXIS_AILERONS_SET", "AILERON_SET", "AXIS_RUDDER_SET", "RUDDER_SET",
   "ELEV_UP", "ELEVATOR_UP", "ELEV_DOWN", "ELEVATOR_DOWN", "AILERONS_LEFT", "AILERON_LEFT", "AILERONS_RIGHT",
   "AILERON_RIGHT", "RUDDER_LEFT", "RUDDER_RIGHT", "CENTER_AILER_RUDDER", "AILERON_CENTER", "RUDDER_CENTER",
+  "RUDDER_AXIS_MINUS", "RUDDER_AXIS_PLUS", "STEERING_INC", "STEERING_DEC",
   "THROTTLE_10", "THROTTLE_20", "THROTTLE_30", "THROTTLE_40", "THROTTLE_50", "THROTTLE_60", "THROTTLE_70",
   "THROTTLE_80", "THROTTLE_90",
   "ELEV_TRIM_UP", "ELEV_TRIM_DN", "AILERON_TRIM_LEFT", "AILERON_TRIM_RIGHT", "RUDDER_TRIM_LEFT", "RUDDER_TRIM_RIGHT",

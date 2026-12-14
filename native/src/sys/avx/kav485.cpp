@@ -1,6 +1,7 @@
 #include "avx.h"
 #include "avx_sound.h"
 #include "../clicks/clicks_state.h"
+#include "../efb/efb.h"
 #include <cstdio>
 #include <cstring>
 
@@ -86,7 +87,7 @@ static void init() {
 static void update() {
   clicks::KavState &K = clicks::kav_state();
   double dt = get(D_time_frame_time);
-  set(D_anim_kav_mode, b2i(get(D_anim_show_gns) >= 3));
+  set(D_anim_kav_mode, b2i(efb::radar_eff() == efb::RADAR_WXR));
   alt_link();
   bool on = powered();
   if (!on) {

@@ -65,6 +65,7 @@ int lookup_ident(const char *id_in, const double *rlat, const double *rlon, cons
   if (navdb::idx_ready()) {
     static const navdb::Rec *recs[64];
     int m = navdb::lookup(id, recs, 64);
+    if (m == 0 && k >= 2 && k <= 5) navdb::want_fix(id, "");
     for (int i = 0; i < m && n < max; i++) {
       if (region && region[0] && std::strcmp(recs[i]->region, region) != 0) continue;
       rec_to_wpt(recs[i], id, &out[n++]);

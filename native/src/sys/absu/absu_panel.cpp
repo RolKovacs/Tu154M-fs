@@ -24,7 +24,7 @@ static void lamps() {
   bool power115 = G(D_absu_power_cc) > 0;
   double bL = G(D_elec_bus27_volt_left), bR = G(D_elec_bus27_volt_right);
   double test_btn = G(D_buttons_lamp_test_front) * std::fmax((bR - 10) / 18.5, 0);
-  double day_night = 1 - G(D_lights_day_night_set) * 0.25;
+  double day_night = 1 - G(D_lights_day_night_set) * kLampNightDim;
   double brt = std::fmax((std::fmax(bL, bR) - 10) / 18.5, 0) * day_night;
   double roll_mode = G(D_absu_roll_main_mode), pitch_mode = G(D_absu_pitch_main_mode);
   double rs = G(D_absu_roll_sub_mode), ps = G(D_absu_pitch_sub_mode);

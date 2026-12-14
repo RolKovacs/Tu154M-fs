@@ -168,6 +168,32 @@ void icon(int ic, float x, float y, float s) {
     texpart(t, x + s * 0.22f, y + s * 0.04f, s * 0.56f, s * 0.92f, 0, 1024 - 4 - 395, 240, 395, WHITE_);
     return;
   }
+  if (ic == IC_X_NVU) {
+    if (!V || clipped_out()) return;
+    float X = x + G.ox, Y = y + G.oy, m = s * 0.035f, ts = s - 2 * m;
+    nvgBeginPath(V); nvgRoundedRect(V, X + m, Y + m, ts, ts, s * 0.17f);
+    nvgFillPaint(V, nvgLinearGradient(V, X, Y + m, X, Y + s - m, nvgRGBAf(0.16f, 0.50f, 0.47f, 1), nvgRGBAf(0.05f, 0.29f, 0.28f, 1)));
+    nvgFill(V);
+    float cx = x + s * 0.5f, cy = y + s * 0.53f, r = s * 0.33f, t = fmaxf(1.f, s * 0.035f);
+    Col wc = rgba(1, 1, 1, 0.96f), am = rgba(1.0f, 0.80f, 0.24f);
+    ring(cx, cy, r, t, wc);
+    for (int k = 0; k < 12; k++) {
+      float a = k * (float)M_PI / 6, l = (k % 3 == 0) ? s * 0.09f : s * 0.05f, sa = sinf(a), ca = cosf(a);
+      line(cx + sa * (r - t), cy - ca * (r - t), cx + sa * (r - t - l), cy - ca * (r - t - l), t * 0.8f, wc);
+    }
+    float nt[6] = {cx, y + s * 0.07f, cx - s * 0.06f, cy - r - s * 0.005f, cx + s * 0.06f, cy - r - s * 0.005f};
+    poly(nt, 3, wc);
+    for (int k = 0; k < 4; k++) {
+      float a = k * (float)M_PI / 2, b = a + (float)M_PI / 4, rr = r * 0.72f, rw = r * 0.16f;
+      float pt[8] = {cx, cy, cx + sinf(b - (float)M_PI / 2) * rw, cy - cosf(b - (float)M_PI / 2) * rw, cx + sinf(a) * rr, cy - cosf(a) * rr,
+                     cx + sinf(b) * rw, cy - cosf(b) * rw};
+      poly(pt, 4, rgba(1, 1, 1, 0.30f));
+    }
+    float wp[8] = {cx - s * 0.19f, cy + s * 0.17f, cx - s * 0.05f, cy - s * 0.01f, cx + s * 0.07f, cy + s * 0.05f, cx + s * 0.17f, cy - s * 0.16f};
+    for (int k = 0; k < 3; k++) line(wp[2 * k], wp[2 * k + 1], wp[2 * k + 2], wp[2 * k + 3], t * 1.25f, am);
+    for (int k = 0; k < 4; k++) { circle(wp[2 * k], wp[2 * k + 1], s * 0.045f, am); circle(wp[2 * k], wp[2 * k + 1], s * 0.02f, rgba(0.05f, 0.29f, 0.28f)); }
+    return;
+  }
   if (ic >= 0) texpart(T_ICONS, x, y, s, s, ic * 256.f, 0, 256, 256, WHITE_);
 }
 

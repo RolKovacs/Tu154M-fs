@@ -17,7 +17,7 @@ void update() {
   }
   double bL = G(D_elec_bus27_volt_left), bR = G(D_elec_bus27_volt_right);
   double test_btn = G(D_buttons_lamp_test_front) * std::fmax(bR - 10 / 18.5, 0);
-  double day_night = 1 - G(D_lights_day_night_set) * 0.25;
+  double day_night = 1 - G(D_lights_day_night_set) * kLampNightDim;
   double brt = std::fmax((std::fmax(bL, bR) - 10) / 18.5, 0) * day_night;
   P(D_lights_marker_1, std::fmax(out_lit * brt, test_btn));
   P(D_lights_marker_2, std::fmax(mid_lit * brt, test_btn));

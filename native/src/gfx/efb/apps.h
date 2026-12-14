@@ -5,9 +5,9 @@ namespace t154 {
 namespace efbg {
 
 struct App { const char *id; int icon; int title; float minw, minh; bool hidden; };
-enum { NAPP = 12 };
+enum { NAPP = 13 };
 extern const App APPS[NAPP + 1];
-enum { A_EFTAB = 1, A_CHECKLIST = 1, A_LOAD, A_CALC, A_SPEEDS, A_GROUND, A_CONFIG, A_SIMBRIEF, A_SETTINGS, A_FAIL, A_KNEEBOARD, A_STUDY, A_CHARTS };
+enum { A_EFTAB = 1, A_CHECKLIST = 1, A_LOAD, A_CALC, A_SPEEDS, A_GROUND, A_CONFIG, A_SIMBRIEF, A_SETTINGS, A_FAIL, A_KNEEBOARD, A_STUDY, A_CHARTS, A_NVU };
 
 #if defined(_MSFS_WASM) && !defined(T154_MSFS2020)
 #define T154_HAS_CHARTS 1
@@ -53,6 +53,7 @@ void app_settings(float w, float h, int i);
 void app_fail(float w, float h, int i);
 void app_kneeboard(float w, float h, int i);
 void app_charts(float w, float h, int i);
+void app_nvu(float w, float h, int i);
 void app_study(float w, float h, int i);
 void app_callouts(float w, float h, int i);
 void study_frame();

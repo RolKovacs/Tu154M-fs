@@ -55,7 +55,7 @@ void update() {
   P(D_bkk_left_roll_big, roll_left); P(D_bkk_right_roll_big, roll_right); P(D_bkk_mgv_contr_fail, mgv_fail);
   P(D_bkk_no_contr_ag, bkk_fail); P(D_bkk_pkp_fail_left, pfl); P(D_bkk_pkp_fail_right, pfr);
   double test_btn = G(D_buttons_lamp_test_front) * std::fmax((G(D_elec_bus27_volt_right) - 10) / 18.5, 0);
-  double dn = 1 - G(D_lights_day_night_set) * 0.25;
+  double dn = 1 - G(D_lights_day_night_set) * kLampNightDim;
   double brt = std::fmax((std::fmax(G(D_elec_bus27_volt_left), G(D_elec_bus27_volt_right)) - 10) / 18.5, 0) * dn;
   P(D_lights_roll_left_high, std::fmax(roll_left * brt, test_btn));
   P(D_lights_roll_right_high, std::fmax(roll_right * brt, test_btn));

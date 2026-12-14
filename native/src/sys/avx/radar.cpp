@@ -1,6 +1,7 @@
 #include "avx.h"
 #include "avx_screens.h"
 #include "avx_sound.h"
+#include "../efb/efb.h"
 #include <algorithm>
 
 namespace t154 {
@@ -78,6 +79,7 @@ static void sweep_emulate(double passed) {
 static void update() {
   RadarScreen &R = gR;
   bool kav = get(D_anim_kav_mode) == 1;
+  R.unit = efb::radar_eff();
   double passed = get(D_time_frame_time);
   sweep_emulate(passed);
   if (get(D_b2_kontur_on) != 0) { R.blanking_timer = 10; return; }

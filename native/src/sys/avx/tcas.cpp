@@ -2,6 +2,8 @@
 #include "../../core/sc_hooks.h"
 #include "avx_screens.h"
 #include "avx_sound.h"
+#include "../efb/efb.h"
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 
@@ -173,8 +175,9 @@ static void update(double passed) {
   luanum(a[0], 24, d1); luanum(a[1], 24, d2); luanum(a[2], 24, d3); luanum(a[3], 24, d4);
   snprintf(gTcas.so72_code_show, sizeof gTcas.so72_code_show, "%s%s%s%s", a[0], a[1], a[2], a[3]);
   gTcas.so72_code_pwr = power && mode > 4;
-  if (!master_slave) s_xpdr_code.set(code);
+  if (!master_slave && power) s_xpdr_code.set(code);
   code = get(D_ovhd_so72_code);
+  { double hw = 0; if (power && !master_slave && xpdr_outside(&hw)) code = hw; }
   double b1 = get(D_buttons_ovhd_transponder_but_1), b2 = get(D_buttons_ovhd_transponder_but_2);
   double b3 = get(D_buttons_ovhd_transponder_but_3), b4 = get(D_buttons_ovhd_transponder_but_4);
   double summ = b1 + b2 + b3 + b4;
@@ -474,6 +477,66 @@ static void init() {
 }
 }
 
+namespace ce {
+static double cursor_timer, scr_code, text_last, big_last, small_last, left_last, right_last;
+static bool cursor_show = true, inited;
+static const SimRef s_xpdr_light{"sim/cockpit/radios/transponder_light", -1};
+static void update(double passed) {
+  gTcas.ce_active = efb::panel_layout() == 2;
+  if (!gTcas.ce_active) { inited = false; return; }
+  const double text = get(D_tcas_screen_mode);
+  const double big = get(D_switchers_tcas_tcas_rot_big), small = get(D_switchers_tcas_tcas_rot_small);
+  const double left = get(D_buttons_tcas_tcas_left_btn), right = get(D_buttons_tcas_tcas_right_btn);
+  if (!inited) {
+    inited = true; scr_code = s_xpdr_code.get(); text_last = text;
+    big_last = big; small_last = small; left_last = left; right_last = right;
+  }
+  cursor_timer += passed;
+  if (cursor_timer > 1) { cursor_timer = 0.5; cursor_show = !cursor_show; }
+  if (big_last != big || left != left_last || right != right_last) { cursor_timer = 0; cursor_show = true; }
+  if (small_last != small) { cursor_timer = 0; cursor_show = false; }
+  if (text != text_last && text >= 11 && text <= 14 && text_last < 10) scr_code = s_xpdr_code.get();
+  const int c = (int)scr_code;
+  int d[4] = {c / 1000 % 10, c / 100 % 10, c / 10 % 10, c % 10};
+  if (small_last != small && text >= 11 && text <= 14) {
+    const double k = small - small_last;
+    int &v = d[(int)text - 11];
+    if (std::fabs(k) < 5) v += (int)k;
+    if (v > 7) v = 0; else if (v < 0) v = 7;
+    scr_code = d[0] * 1000 + d[1] * 100 + d[2] * 10 + d[3];
+  }
+  static double ent_last = 0;
+  const double ent = get(D_buttons_tcas_tcas_ent_btn);
+  if (ent == 1 && ent_last != 1 && ((text >= 11 && text <= 14) || (text_last >= 11 && text_last <= 14)) && get(D_tu154b2_crew_ismaster) != 1)
+    s_xpdr_code.set(scr_code);
+  ent_last = ent;
+  char *o = gTcas.ce_text;
+  const size_t n = sizeof gTcas.ce_text;
+  if (text == 100) o[0] = 0;
+  else if (text == -1) snprintf(o, n, "ERROR");
+  else if (text == 0) snprintf(o, n, "%04d", (int)s_xpdr_code.get());
+  else if (text == 1) { const double a = get(D_tcas_level_mode); snprintf(o, n, "%s", a == 0 ? "NORMAL" : a == -1 ? "BELOW" : "ABOVE"); }
+  else if (text == 2) snprintf(o, n, "%s", get(D_tcas_fl_mode) == 0 ? "FL - ABS" : "FL - REL");
+  else if (text == 3) snprintf(o, n, "FLT ID");
+  else if (text == 4) snprintf(o, n, "PLN BIT");
+  else if (text == 5) snprintf(o, n, "~~~~~~~~");
+  else if (text == 6) {
+    static const char *const R[4] = {"rng 3", "rng 5", "rng 10", "rng 15"};
+    const int r = (int)get(D_tcas_range_set);
+    snprintf(o, n, "%s", r >= 0 && r <= 3 ? R[r] : "");
+  } else if (text == -10) snprintf(o, n, "ident");
+  else if (text >= 11 && text <= 14) {
+    char e[4];
+    for (int i = 0; i < 4; i++) e[i] = (char)('0' + d[i]);
+    if (cursor_show) e[(int)text - 11] = ' ';
+    snprintf(o, n, "sq %c%c%c%c", e[0], e[1], e[2], e[3]);
+  } else o[0] = 0;
+  gTcas.ce_mode = (int)text;
+  gTcas.ce_lamp = text != 100 && s_xpdr_light.get() > 0.1 && get(D_switchers_tcas_tcas_mode) > 0;
+  text_last = text; big_last = big; small_last = small; left_last = left; right_last = right;
+}
+}
+
 static void init() {
   d_vh_eff = (D)dyn("tu154b2/custom/sc/vh_eff", 'f');
   d_crew_active = (D)dyn("crewsc/session/active", 'i');
@@ -488,6 +551,7 @@ static void update() {
   panel::update(passed);
   so72::update(passed);
   logic::update();
+  ce::update(passed);
   gau::update(gau::S[0], gTcas.gau[0], passed);
   gau::update(gau::S[1], gTcas.gau[1], passed);
 }

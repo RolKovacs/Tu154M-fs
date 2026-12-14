@@ -119,17 +119,20 @@ static bool cpdlc_parse(const char *pk, DlCp *cp, char *text, int tn) {
   return true;
 }
 
-DlMsg *cpdlc_downlink(const char *text, const char *ra, int mrn) {
-  if (DL.cpdlc.empty()) { msg_add("CPDLC NOT CONNECTED", 1); return nullptr; }
+static DlMsg *downlink_to(const char *to, const char *text, const char *ra, int mrn) {
   int min = DL.min;
   char pk[256];
   if (mrn >= 0) std::snprintf(pk, sizeof pk, "/data2/%d/%d/%s/%s", min, mrn, ra ? ra : "N", text);
   else std::snprintf(pk, sizeof pk, "/data2/%d//%s/%s", min, ra ? ra : "N", text);
+  if (!dl_send("cpdlc", to, pk)) return nullptr;
   DL.min++;
-  if (!dl_send("cpdlc", DL.cpdlc.c(), pk)) return nullptr;
-  DlMsg *m = new_msg(DL.cpdlc.c(), "cpdlc", text, "DN");
+  DlMsg *m = new_msg(to, "cpdlc", text, "DN");
   m->cp.min = min; m->cp.mrn = mrn; m->cp.ra = ra ? ra : "N"; m->cp.has = true;
   return m;
+}
+DlMsg *cpdlc_downlink(const char *text, const char *ra, int mrn) {
+  if (DL.cpdlc.empty()) { msg_add("CPDLC NOT CONNECTED", 1); return nullptr; }
+  return downlink_to(DL.cpdlc.c(), text, ra, mrn);
 }
 bool cpdlc_logon(const char *station) {
   char pk[64]; std::snprintf(pk, sizeof pk, "/data2/%d//Y/REQUEST LOGON", DL.min);
@@ -153,7 +156,9 @@ void cpdlc_respond(DlMsg &m, const char *answer) {
   if (!m.cp.has) return;
   int idx = (int)(&m - DL.inbox);
   int mn = m.cp.min;
-  if (!cpdlc_downlink(answer, "N", mn)) return;
+  char to[24]; std::snprintf(to, sizeof to, "%s", !m.from.empty() ? m.from.c() : DL.cpdlc.c());
+  if (!to[0]) { msg_add("CPDLC NOT CONNECTED", 1); return; }
+  if (!downlink_to(to, answer, "N", mn)) return;
   DlMsg &mm = DL.inbox[(idx >= 0 && idx < 39) ? idx + 1 : 0];
   if (std::strcmp(answer, "STANDBY")) mm.answered = answer; else mm.standby = true;
   dlog(1, "CPDLC response %s to #%d", answer, mn);

@@ -22,6 +22,7 @@ struct St {
   double ire, rc, rs, roff, ipe, pc, ps, pabsu, poff, pr, pp, tc, cold_seen, rs2, ps2, vpl, hpl, vact, hact, spinup;
   bool notLoaded;
   bool ready, inited;
+  double erect_hold;
 };
 static St st[2];
 static const SimRef theta = XP("sim/flightmodel/position/theta"), phi = XP("sim/flightmodel/position/phi"),
@@ -50,12 +51,14 @@ static void upd(const Ids &I, St &s) {
   if (s.tc > 0.3 && s.tc < 0.4 && s.notLoaded && N1() < 10 && N2() < 10 && N3() < 10) {
     s.ire = rnd_int(-15, 15); s.roff = rnd_int(-1, 1); s.ipe = rnd_int(-15, 15); s.poff = rnd_int(-1, 1);
     P(I.dir_roll_flag, 1); P(I.dir_pitch_flag, 1);
+    if (!power) { s.rs2 = s.ire; s.ps2 = s.ipe; if (G(D_tu154b2_crew_ismaster) != 1) { P(I.res_roll, s.rs2); P(I.res_pitch, s.ps2); } }
     s.notLoaded = false;
   } else if (s.tc > 0.3 && s.tc < 0.4 && s.notLoaded) {
     s.roff = rnd_int(-1, 1); s.poff = rnd_int(-1, 1);
     s.ire = s.ipe = s.pc = s.rc = s.pr = s.pp = 0; s.notLoaded = false;
   }
-  if (!power) { s.pr = phi(); s.pp = theta(); if (s.spinup > 0) s.spinup -= passed; }
+  if (s.erect_hold > 0) { s.erect_hold -= passed; if (!power) { s.pr = phi(); s.pp = theta(); } }
+  else if (!power) { s.pr = phi(); s.pp = theta(); if (s.spinup > 0) s.spinup -= passed; }
   if (!power) {
     if (std::fabs(s.ire) < 30) s.ire += passed * s.roff * 0.1;
     if (std::fabs(s.ipe) < 30) s.ipe += passed * s.poff * 0.1;
@@ -86,7 +89,7 @@ static void upd(const Ids &I, St &s) {
   s.ps2 += (s.ps - s.ps2) * passed * 5;
   double flag = b2i(!power || arrest || G(I.pkp_fail) == 1);
   const bool failed = sim(I.fail) >= 6 || G(I.pkp_fail) == 1;
-  if (!power && !failed) s.inited = false;
+  if (!power && !failed && s.erect_hold <= 0) s.inited = false;
   if (power && !arrest && s.spinup >= 110 && std::fabs(wrap180(s.rs - phi())) < 3 && std::fabs(s.pabsu - theta()) < 3) s.inited = true;
   s.ready = s.inited && !arrest;
   double mode = G(I.absu_pnp_mode);
@@ -128,7 +131,7 @@ static void upd(const Ids &I, St &s) {
     PB(I.power_cc, power);
   }
 }
-void erect() { for (auto &s : st) { s.ire = s.ipe = s.pr = s.pp = s.rc = s.pc = 0; } }
+void erect() { for (auto &s : st) { s.ire = s.ipe = s.pr = s.pp = s.rc = s.pc = 0; s.spinup = 110; s.inited = true; s.erect_hold = 15; } }
 bool ready(int i) { return i >= 0 && i < 2 && st[i].ready; }
 void update_l() { upd(kIds[0], st[0]); }
 void update_r() { upd(kIds[1], st[1]); }

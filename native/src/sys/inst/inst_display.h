@@ -10,6 +10,22 @@ struct VbeDisplay {
   int border_mode;
   int alarm_play;
   int alarm_stop;
+  struct Cm {
+    int test;
+    double test_t;
+    double brt;
+    int mode;
+    double alt_m;
+    double fl_show;
+    int border;
+    int ev;
+    double ev_t;
+    int h_dir, p_dir;
+    double h_t, p_t;
+    double brt_pct;
+    int sel;
+    double sel_t;
+  } cm;
 };
 const VbeDisplay &vbe_display(int num);
 

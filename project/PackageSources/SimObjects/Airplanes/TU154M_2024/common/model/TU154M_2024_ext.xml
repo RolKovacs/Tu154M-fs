@@ -928,32 +928,32 @@
 		</Component>
 		<Component ID="EMI_lamps_m003" Node="lamps_m003">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:T154_lamp_NR) 0 max 1 min</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:T154_lamp_NL) 0 max 1 min</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="EMI_lamps_m004" Node="lamps_m004">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:T154_lamp_NL) 0 max 1 min</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:T154_lamp_NR) 0 max 1 min</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="EMI_lamps_m005" Node="lamps_m005">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:T154_lamp_TL) 0 max 1 min</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:T154_lamp_TR) 0 max 1 min</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="EMI_lamps_m006" Node="lamps_m006">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:T154_lamp_TR) 0 max 1 min</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:T154_lamp_TL) 0 max 1 min</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="EMI_lamps_m007" Node="lamps_m007">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:T154_lamp_WR) 0 max 1 min</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:T154_lamp_WL) 0 max 1 min</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="EMI_lamps_m008" Node="lamps_m008">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:T154_lamp_WL) 0 max 1 min</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:T154_lamp_WR) 0 max 1 min</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="EMI_lamps_m009" Node="lamps_m009">

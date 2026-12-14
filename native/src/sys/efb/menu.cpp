@@ -22,7 +22,10 @@ enum Cmd {
   M_LOOK = 40, M_AVATARS = 41, M_EFB_SHOWN = 42, M_TABLET = 43, M_FLTNO = 44, M_CABIN_LIGHT = 45, M_LOADSCREEN = 46,
   M_AVIONICS = 47, M_SYNC_BARO = 48, M_SYNC_LIGHTS = 49, M_NOSEWHEEL = 50, M_THRO_SPREAD = 51, M_REALISM = 52, M_GND_VEH = 53,
   M_AUTOLADDER = 54, M_ANTENNA = 55, M_YOKES = 56, M_TAWS_WARN = 57,
+  M_NVU_OVHD = 59,
   M_CLIP = 58,
+  M_GROZA_TYPE = 70, M_XPDR_TYPE = 71, M_EXPERIMENTAL = 72,
+  M_VBE_TYPE = 65, M_VSI_TYPE = 66,
   M_ACFT_VOL = 60, M_CREW_VO = 61, M_EFB_VOL = 62, M_CALLOUT_VOL = 63, M_VOICE_LANG = 64,
   M_EFB_LANG = 80, M_FAIL_LEVEL = 81, M_SAVE_CFG = 82,
   M_P2D = 90,
@@ -230,7 +233,7 @@ static void run(int c, double a, double b) {
         if (ib < 2 && a != 0) set(ib ? D_simc_anim_cockpit_window_right_slide : D_simc_anim_cockpit_window_left_slide, 1);
       }
       break;
-    case M_GPU: set(gpu, a != 0); break;
+    case M_GPU: gpu_connect(a != 0); break;
     case M_CHOCKS: set(chocks, a != 0); break;
     case M_STAIRS: set(ib == 2 ? lad2 : lad1, a != 0); break;
     case M_GND_PRESET: ground_preset((int)a); break;
@@ -254,7 +257,13 @@ static void run(int c, double a, double b) {
     case M_DEICE_TYPE: if (get(di_start) <= 0) set(di_type, clampd(floor(a), 0, 4)); break;
     case M_DEICE_START: if (deice_can() && get(di_start) <= 0) set(di_start, 1); break;
     case M_TAWS_WARN: set(taws_off, a != 0 ? 0 : 1); break;
-    case M_AVIONICS: set(show_gns, a == 0 ? 0 : 4); if (a != 0) set(uns3d, 0); break;
+    case M_NVU_OVHD: set_nvu_ovhd_shown(a != 0); break;
+    case M_VBE_TYPE: set_vbe_type((int)clampd(floor(a + 0.5), 0, 3)); break;
+    case M_VSI_TYPE: set_vsi_type((int)clampd(floor(a + 0.5), 0, 2)); break;
+    case M_GROZA_TYPE: set_groza_type((int)clampd(floor(a + 0.5), 0, 3)); break;
+    case M_XPDR_TYPE: break;
+    case M_EXPERIMENTAL: efb::set_experimental(a != 0); break;
+    case M_AVIONICS: efb::set_panel_layout(a == 0 ? 1 : a == 5 ? 2 : 0); break;
     case M_SYNC_BARO: cycle_to(sync_baro, "t154cfg/changesyncbaro", (int)clampd(a, 0, 2), 3); break;
     case M_SYNC_LIGHTS: cycle_to(sync_lights, "t154cfg/changesynclights", (int)clampd(a, 0, 2), 3); break;
     case M_NOSEWHEEL: set(pedals, a != 0); break;
@@ -319,7 +328,11 @@ static const char *const ST_N[] = {
   "T154M_ST_STAB_IND",
   "T154M_ST_TAWS_WARN",
   "T154M_ST_CHK",
+  "T154M_ST_NVU_OVHD",
   "T154M_ST_GROZA",
+  "T154M_ST_INST",
+  "T154M_ST_PANEL_OPT2",
+  "T154M_ST_RADAR",
 };
 enum { NST = sizeof(ST_N) / sizeof(ST_N[0]) };
 static int ST_ID[NST];
@@ -363,7 +376,7 @@ static void collect() {
   V[n++] = startup_can_apply(); V[n++] = startup_engines_running(); V[n++] = startup_apu_running(); V[n++] = startup_batteries();
   V[n++] = startup_on_ground() && startup_stopped();
   for (int i = 0; i < 7; i++) V[n++] = sim(door[i]) > 0.5;
-  V[n++] = get(gpu) > 0.5; V[n++] = get(chocks) > 0.5; V[n++] = get(lad1) > 0.5; V[n++] = get(lad2) > 0.5;
+  V[n++] = gpu_connected(); V[n++] = get(chocks) > 0.5; V[n++] = get(lad1) > 0.5; V[n++] = get(lad2) > 0.5;
   for (int i = 0; i < 4; i++) V[n++] = get(svc[i]) > 0.5;
   V[n++] = get(look); V[n++] = get(look_busy) == 1; V[n++] = AVATARS; V[n++] = get(shown) == 1; V[n++] = get(ipad) == 1; V[n++] = pack_fltno();
   for (int i = 0; i < 3; i++) V[n++] = get(cab_l[i]) != 0;
@@ -372,7 +385,7 @@ static void collect() {
   V[n++] = voice_lang(); V[n++] = lang(); V[n++] = fail_level();
   V[n++] = rnd(get(di_type)); V[n++] = get(di_start) > 0; V[n++] = floor(get(di_time) / 6 + 0.5) / 10;
   V[n++] = floor(get(di_hold) / 60 + 0.5); V[n++] = deice_can(); V[n++] = rnd(get(di_was));
-  int g = rnd(get(show_gns)); V[n++] = g == 1 ? 0 : g == 2 ? 3 : g;
+  { const int pl = efb::panel_layout(); V[n++] = pl == 0 ? 4 : pl == 2 ? 5 : 0; }
   V[n++] = rnd(get(sync_baro)); V[n++] = rnd(get(sync_lights)); V[n++] = get(pedals) != 0; V[n++] = floor(get(spread) * 10 + 0.5) / 10;
   for (int i = 0; i < 6; i++) V[n++] = get(real[i]) != 0;
   V[n++] = rnd(get(gveh)); V[n++] = get(hide_ladder) == 0; V[n++] = get(hide_ant) == 0;
@@ -390,7 +403,11 @@ static void collect() {
   { static D si = dr("tu154b2/custom/gauges/misc/stab_ind"); V[n++] = rnd(get(si) * 10) / 10; }
   V[n++] = get(taws_off) == 0 ? 1 : 0;
   V[n++] = chk::pack();
+  V[n++] = nvu_ovhd_shown() ? 1 : 0;
   { double rem = 0; const int st = avx::groza_warmup(&rem); V[n++] = st * 10000.0 + ceil(rem); }
+  V[n++] = vbe_type() + 4 * vsi_type();
+  V[n++] = (groza_type() <= 2 ? groza_type() : 0) + 3 * xpdr_type();
+  V[n++] = groza_type() + 10 * radar_eff();
 }
 
 #if defined(_MSFS_WASM)

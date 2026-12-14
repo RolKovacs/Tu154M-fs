@@ -22,7 +22,7 @@ double smooth_light(double orig, double nw) {
   const double o = std::floor(orig * 10);
   if (o > n && n < 10) n = std::floor(n + 120 * sp());
   else if (o < 0.08 && n > 0) n = std::floor(n - 120 * sp());
-  else if (o < 9 && o > 6) n = o;
+  else if (o < 9 && o > 0) n = o;
   return n * 0.1;
 }
 void sw_click() { xs(D_lights_tech_light_set, xg(D_lights_tech_light_set) > -2 ? -2 : -1); }

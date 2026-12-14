@@ -55,7 +55,7 @@ void tex(int img, float x, float y, float w, float h, Col c = WHITE_);
 void texpart(int img, float x, float y, float w, float h, float tx, float ty, float tw, float th, Col c = WHITE_);
 void glyph(int gl, float x, float y, float s, Col c = WHITE_);
 void icon(int ic, float x, float y, float s);
-enum { IC_X_CHECKLIST = 100 };
+enum { IC_X_CHECKLIST = 100, IC_X_NVU = 101 };
 
 void text(float x, float y, const char *s, float size, bool bold, int align, Col c);
 void textf(float x, float y, float size, bool bold, int align, Col c, const char *fmt, ...);

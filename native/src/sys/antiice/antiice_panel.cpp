@@ -18,6 +18,7 @@ static void update() {
                                                                                : get(D_elec_bus27_volt_right);
   double lamps_brt = (b - 10) / 18.5;
   if (!(lamps_brt > 0)) lamps_brt = 0;
+  lamps_brt *= (1 - get(D_lights_day_night_set) * kLampNightDim);
   put(D_lights_small_heat_ok_1,
       sim("sim/operation/failures/rel_ice_pitot_heat1") < 6 && get(D_switchers_ovhd_pitot_heat_1) == -1 ? lamps_brt : 0);
   put(D_lights_small_heat_ok_2,

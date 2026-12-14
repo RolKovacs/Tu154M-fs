@@ -13,6 +13,7 @@ const char *gets(DS id);
 void sets(DS id, const char *s);
 int dyn(const char *name, char type);
 
+constexpr double kLampNightDim = 0.8;
 inline bool fail_off_edge(double &last, double level) { bool e = last > 0 && level <= 0; last = level; return e; }
 inline void set_on_change(double &last, D id, double v) { if (v != last) { last = v; set(id, v); } }
 
@@ -33,6 +34,7 @@ void run_command_name(const char *name, Phase ph);
 double sim(const char *xp_dref, int idx = -1);
 void sim_set(const char *xp_dref, double v, int idx = -1);
 void sim_set_force(const char *xp_dref, double v, int idx = -1);
+bool xpdr_outside(double *code);
 typedef int SimH;
 SimH sim_h(const char *xp_dref, int idx = -1);
 double sim(SimH h);

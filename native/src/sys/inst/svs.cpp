@@ -53,7 +53,8 @@ void update() {
         altitude = alt_mix(press_alt() * 0.3048, 28.96 * t_avg * std::log(101325 / p_static));
         altitude_rel = alt_mix(ind_alt_ft(p_amb(), p_set * 133.322) * 0.3048, 28.96 * t_avg * std::log(p_set * 133.322 / p_static));
       } else {
-        if (G(D_simc_b2_kontur_90th) == 0) qnh_set.put(p_set * 0.0393701);
+        static const D vbe_type = (D)dyn("tu154b2/custom/anim/vbe_type", 'f');
+        if (G(D_simc_b2_kontur_90th) == 0 || G(vbe_type) == 2) qnh_set.put(p_set * 0.0393701);
         altitude = press_alt() * 0.3048;
         altitude_rel = ind_alt_ft(p_amb(), p_set * 133.322) * 0.3048;
       }

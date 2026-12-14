@@ -215,7 +215,7 @@ static void draw_synoptic() {
     TC(ex, ENGY + 58, fmt("ENG %d", i + 1), 11, C.txt, BOLD);
     TC(ex, ENGY + 40, fmt("%4.0f", S.eff[i]), 12, C.txt, MONO);
     TC(ex, ENGY + 28, "kg/h", 9, C.dim, REG);
-    if (S.cut[i] > 0.5) TC(ex, ENGY + 10, "CUT-OFF", 9, C.amber, BOLD);
+    if (S.cut[i] < 0.5) TC(ex, ENGY + 10, "CUT-OFF", 9, C.amber, BOLD);
   }
   T(X0 + FX + 60, 230, S.apu > 0.5 ? "APU (tail): burning ~200 kg/h from tank 1" : "APU (tail): not running", 10, S.apu > 0.5 ? C.txt : C.faint, REG);
   float ly = 162;
@@ -279,7 +279,7 @@ static void draw_feed() {
       const char *s; Col c;
       if (r == 0) { s = fmt("%5.0f", S.eff[i]); c = C.txt; }
       else if (r == 1) { bool o = S.vlv[i] > 0.5; s = o ? "open" : "SHUT"; c = o ? C.green : C.amber; }
-      else if (r == 2) { bool o = S.cut[i] > 0.5; s = o ? "CUT" : "run"; c = o ? C.amber : C.dim; }
+      else if (r == 2) { bool o = S.cut[i] > 0.5; s = o ? "open" : "CUT"; c = o ? C.green : C.amber; }
       else { bool o = S.press[i] > 0.5; s = o ? "normal" : "LOW"; c = o ? C.green : C.amber; }
       TC(cols[i] + 20, yy, s, 11, c, MONO);
     }

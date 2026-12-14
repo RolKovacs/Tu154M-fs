@@ -22,6 +22,7 @@ void app_draw(int i, float w, float h) {
     case A_KNEEBOARD: app_kneeboard(w, h, i); break;
     case A_STUDY: app_study(w, h, i); break;
     case A_CHARTS: app_charts(w, h, i); break;
+    case A_NVU: app_nvu(w, h, i); break;
     default: break;
   }
 }

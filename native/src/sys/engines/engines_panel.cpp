@@ -115,7 +115,7 @@ static const char *const kFire[3] = {"sim/operation/failures/rel_engfir0", "sim/
 
 static void lamps_eng(int e) {
   const EngIds &k = kE[e];
-  const double day_night = 1 - get(D_lights_day_night_set) * 0.25;
+  const double day_night = 1 - get(D_lights_day_night_set) * kLampNightDim;
   const double test_btn = get(D_buttons_lamp_test_engines) * lim_brt(get(D_elec_bus27_volt_right));
   const double lamps_brt = lim_brt(get(e == 0 ? D_elec_bus27_volt_left : D_elec_bus27_volt_right)) * day_night;
   const double RPM = get(kN2[e]);
@@ -174,7 +174,7 @@ static void lamps_eng(int e) {
 }
 
 static void lamps_fwd() {
-  const double day_night = 1 - get(D_lights_day_night_set) * 0.25;
+  const double day_night = 1 - get(D_lights_day_night_set) * kLampNightDim;
   const double test_btn = get(D_buttons_lamp_test_front) * lim_brt(get(D_elec_bus27_volt_right));
   const double lamps_brt_L = lim_brt(get(D_elec_bus27_volt_left)) * day_night;
   const double lamps_brt_R = lim_brt(get(D_elec_bus27_volt_right)) * day_night;

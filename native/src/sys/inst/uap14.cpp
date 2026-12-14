@@ -61,7 +61,7 @@ void update() {
     P(D_auasp_alpha_critical, aoa_crit); P(D_auasp_gforce_critical, gf_crit); PB(D_lights_auasp_lamp, lamp_lit);
     P(D_alarm_speaker_auasp, std::fmax(aoa_crit, gf_crit) * b2i(warn_fail() < 6));
     double test_btn = G(D_buttons_lamp_test_front) * std::fmax(G(D_elec_bus27_volt_right) - 10 / 18.5, 0);
-    double dn = 1 - G(D_lights_day_night_set) * 0.25;
+    double dn = 1 - G(D_lights_day_night_set) * kLampNightDim;
     double brt = std::fmax((std::fmax(G(D_elec_bus27_volt_left), G(D_elec_bus27_volt_right)) - 10) / 18.5, 0) * dn;
     P(D_lights_alpha_high, std::fmax(aoa_crit * brt, test_btn));
     P(D_lights_g_force_high, std::fmax(gf_crit * brt, test_btn));

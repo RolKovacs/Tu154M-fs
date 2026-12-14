@@ -40,11 +40,11 @@ static void blink(bool on, double &counter, double &lit) {
 }
 
 static void lamps() {
-  const double day_night = 1 - get(D_lights_day_night_set) * 0.25;
+  const double day_night = 1 - get(D_lights_day_night_set) * kLampNightDim;
   const double power27_L = get(D_elec_bus27_volt_left), power27_R = get(D_elec_bus27_volt_right);
   const double test_btn = get(D_buttons_lamp_test_srd) * lmax((power27_R - 10) / 18.5, 0);
   const double test_btn_frnt = get(D_buttons_lamp_test_front);
-  const double lamps_brt = lmax((lmax(power27_L, power27_R) - 10) / 18.5, 0);
+  const double lamps_brt = lmax((lmax(power27_L, power27_R) - 10) / 18.5, 0) * day_night;
   const double kDuctHot = 80;
   const bool overheat = get(D_bleed_cold_tube1_t) > kDuctHot || get(D_bleed_cold_tube2_t) > kDuctHot ||
                         get(D_bleed_cabin1_tube_t) > kDuctHot || get(D_bleed_cabin2_tube_t) > kDuctHot ||
@@ -77,7 +77,7 @@ static void lamps() {
   put(D_alarm_main_pressure, bool2int(low_cab_P || high_cab_P));
   put(D_lights_small_srd_low_press, lmax(cab_P_lit * lamps_brt, 0));
   put(D_lights_small_srd_overpress, lmax(cab_high_lit * lamps_brt, 0));
-  put(D_lights_cockpit_p_low, lmax(cab_P_lit * lamps_brt * day_night, test_btn_frnt));
+  put(D_lights_cockpit_p_low, lmax(cab_P_lit * lamps_brt, test_btn_frnt));
 }
 
 static double needle(double act, double tgt) {

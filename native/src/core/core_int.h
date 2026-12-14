@@ -87,7 +87,7 @@ void hw_brake(int side, double v);
 void hw_brake_key(int side);
 void hw_park(int v);
 void hw_gear(int req);
-struct Traffic { double lat, lon, alt_m, vs_fpm; };
+struct Traffic { double lat, lon, alt_m, vs_fpm, is_user, on_ground; };
 void tcas_traffic(const Traffic *t, int n);
 void sys_init_all();
 void sys_update_all();

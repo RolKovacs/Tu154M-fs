@@ -1,4 +1,5 @@
 #include "inst.h"
+#include "../sounds/snd.h"
 namespace t154 { namespace inst { namespace spu {
 static const SimRef c1 = XP("sim/cockpit2/radios/actuators/audio_selection_com1"), c2 = XP("sim/cockpit2/radios/actuators/audio_selection_com2"),
   n1 = XP("sim/cockpit2/radios/actuators/audio_selection_nav1"), n2 = XP("sim/cockpit2/radios/actuators/audio_selection_nav2"),
@@ -6,7 +7,11 @@ static const SimRef c1 = XP("sim/cockpit2/radios/actuators/audio_selection_com1"
   d1 = XP("sim/cockpit2/radios/actuators/audio_selection_dme1"), d2 = XP("sim/cockpit2/radios/actuators/audio_selection_dme2"),
   panel = XP("sim/cockpit/switches/audio_panel_out");
 static D kRes1, kPanel80;
-void init() { kRes1 = (D)dyn("sim/custom/b2/sd67_1_dme_reserv", 'i'); kPanel80 = (D)dyn("sim/custom/b2/kontur_70th", 'i'); }
+static int hDot, hDash;
+void init() {
+  kRes1 = (D)dyn("sim/custom/b2/sd67_1_dme_reserv", 'i'); kPanel80 = (D)dyn("sim/custom/b2/kontur_70th", 'i');
+  hDot = snd::load("Custom Sounds/dot_MORSE.wav"); hDash = snd::load("Custom Sounds/dash_MORSE.wav");
+}
 static void sel(double vc1, double vc2, double vn1, double vn2, double va1, double va2, double vd1, double vd2) {
   c1.put(vc1); c2.put(vc2); n1.put(vn1); n2.put(vn2); a1.put(va1); a2.put(va2); d1.put(vd1); d2.put(vd2);
 }
@@ -26,6 +31,13 @@ void update() {
     n1.put(0); n2.put(0); a1.put(0); a2.put(0); d1.put(0); d2.put(0);
   } else if (mode == 3 && power) {
     sel(0, 0, 0, 0, 0, 0, 0, 0);
+    double vol = std::fmin(G(D_simc_radio_spu_volume1_n), G(D_simc_radio_spu_volume2_n));
+    double g = 1000 * vol * 100 / std::fmax(100, G(D_rsbn_distance)) * G(D_failures_rsbn_rec);
+    snd::gain(hDot, g); snd::gain(hDash, g);
+    if (g > 1) {
+      if (G(D_rsbn_morse_dash) == 1 && !snd::playing(hDash)) snd::play(hDash);
+      if (G(D_rsbn_morse_dot) == 1 && !snd::playing(hDot)) snd::play(hDot);
+    }
   } else if (mode == 4 && power) {
     if (G(D_switchers_ovhd_ushdb_mode_1) == 0) {
       if (G(D_switchers_ovhd_ark_1_mode) > 1) sel(0, 0, 0, 0, 1, 0, 0, 0); else sel(0, 0, 0, 0, 0, 0, 0, 0);

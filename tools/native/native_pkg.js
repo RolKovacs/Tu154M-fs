@@ -96,7 +96,8 @@ fs.writeFileSync(path.join(panel, 'panel.cfg'), [
   NOG + 'htmlgauge00 = WasmInstrument/WasmInstrument.html?wasm_module=tu154_native.wasm&wasm_gauge=tu154_efb, 0,0,1536,1536', '',
   '; KLN 90B + GROZA option: the separate falcon71 KLN 90B package (not bundled), loaded by KLN90B_int (not installed:',
   '; a download message on the KLN screen). Screen material TU154_KLN on the add-on KLN quad.',
-  '[VCockpit03]', 'size_mm = 860,388', 'pixel_size = 860,388', 'texture = TU154_KLN', 'background_color = 0,0,0',
+  '; 1,1,1: not keyed (an unpowered KLN = opaque black, nothing behind the quad shows through)',
+  '[VCockpit03]', 'size_mm = 860,388', 'pixel_size = 860,388', 'texture = TU154_KLN', 'background_color = 1,1,1',
   'htmlgauge00 = NavSystems/TU154N_KLN/KLN90B_int/KLN90B_int.html, 0,0,860,388', ''].join('\r\n'));
 { let px = fs.readFileSync(path.join(__dirname, 'kln_ext/panel.xml'), 'utf8');
   if (CLASSIC) px = px.replace('<ElectricitySimVar>L:T154_KLN90B_ELEC</ElectricitySimVar>', '<ElectricitySimVar>CIRCUIT ON:11</ElectricitySimVar>');
@@ -108,8 +109,6 @@ if (!CLASSIC) for (const t of ['thumbnail.png', 'thumbnail_button.png', 'thumbna
   if (fs.existsSync(b)) fs.copyFileSync(b, path.join(so, 'presets/TU154M/TU154M_NATIVE/thumbnail', t));
 }
 if (!CLASSIC) require('child_process').execFileSync(process.execPath, [path.join(__dirname, '../add_lang_presets.js'), so], { stdio: 'inherit' });
-// MSFS 2024: the cockpit language is picked with the EN / PL variants (presets) above, so only the plain Blank livery
-// ships; the "Blank [EN/PL cockpit]" liveries stay in the project for the MSFS 2020 port (no variants there)
 if (!CLASSIC) for (const lv of ['Blank_EN', 'Blank_PL']) fs.rmSync(path.join(so, 'liveries/TU154M', lv), { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'InGamePanels'), { recursive: true });
 fs.copyFileSync(spb, path.join(out, 'InGamePanels/t154n-menu.spb'));

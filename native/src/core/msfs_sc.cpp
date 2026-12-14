@@ -81,7 +81,8 @@ bool open_sc() {
     g_kidx[kNames[i]] = i;
     SimConnect_MapClientEventToSimEvent(g_h, EV_WATCH0 + i, kNames[i]);
 #ifdef T154_MSFS2020
-    const bool fc = strstr(kNames[i], "TRIM") || strstr(kNames[i], "ELEV") || strstr(kNames[i], "AILER") || strstr(kNames[i], "RUDDER");
+    const bool fc = strstr(kNames[i], "TRIM") || strstr(kNames[i], "ELEV") || strstr(kNames[i], "AILER") || strstr(kNames[i], "RUDDER") ||
+                    strstr(kNames[i], "STEERING_");
     SimConnect_AddClientEventToNotificationGroup(g_h, GRP_KEYS, EV_WATCH0 + i, fc ? TRUE : FALSE);
 #else
     SimConnect_AddClientEventToNotificationGroup(g_h, GRP_KEYS, EV_WATCH0 + i, TRUE);
@@ -102,6 +103,8 @@ bool open_sc() {
   SimConnect_AddToDataDefinition(g_h, DEF_TRAFFIC, "PLANE LONGITUDE", "degrees", SIMCONNECT_DATATYPE_FLOAT64);
   SimConnect_AddToDataDefinition(g_h, DEF_TRAFFIC, "PLANE ALTITUDE", "meters", SIMCONNECT_DATATYPE_FLOAT64);
   SimConnect_AddToDataDefinition(g_h, DEF_TRAFFIC, "VERTICAL SPEED", "feet per minute", SIMCONNECT_DATATYPE_FLOAT64);
+  SimConnect_AddToDataDefinition(g_h, DEF_TRAFFIC, "IS USER SIM", "bool", SIMCONNECT_DATATYPE_FLOAT64);
+  SimConnect_AddToDataDefinition(g_h, DEF_TRAFFIC, "SIM ON GROUND", "bool", SIMCONNECT_DATATYPE_FLOAT64);
 #ifndef T154_MSFS2020
   fsEventsRegisterKeyEventHandler(api_key, nullptr);
 #endif

@@ -54,7 +54,7 @@ static double lamp(double cond, double lamps_brt, double test_btn) { return maxd
 
 static void lamps_eng() {
   const double test_btn = get(D_buttons_lamp_test_hydro) * maxd((get(D_elec_bus27_volt_right) - 10) / 18.5, 0);
-  const double lamps_brt = maxd((maxd(get(D_elec_bus27_volt_left), get(D_elec_bus27_volt_right)) - 10) / 18.5, 0);
+  const double lamps_brt = maxd((maxd(get(D_elec_bus27_volt_left), get(D_elec_bus27_volt_right)) - 10) / 18.5, 0) * (1 - get(D_lights_day_night_set) * kLampNightDim);
   press_1 = get(D_hydro_gs_press_1);
   press_2 = get(D_hydro_gs_press_2);
   press_3 = get(D_hydro_gs_press_3);
@@ -67,7 +67,7 @@ static void lamps_eng() {
 
 static void lamps_front() {
   const double test_btn = get(D_buttons_lamp_test_front) * maxd((get(D_elec_bus27_volt_right) - 10) / 18.5, 0);
-  const double lamps_brt = maxd((maxd(get(D_elec_bus27_volt_left), get(D_elec_bus27_volt_right)) - 10) / 18.5, 0);
+  const double lamps_brt = maxd((maxd(get(D_elec_bus27_volt_left), get(D_elec_bus27_volt_right)) - 10) / 18.5, 0) * (1 - get(D_lights_day_night_set) * kLampNightDim);
   set(D_lights_small_front_hydr_fail_1, lamp(b2i(press_1 < 100), lamps_brt, test_btn));
   set(D_lights_small_front_hydr_fail_2, lamp(b2i(press_2 < 100), lamps_brt, test_btn));
   set(D_lights_small_front_hydr_fail_3, lamp(b2i(press_3 < 100), lamps_brt, test_btn));

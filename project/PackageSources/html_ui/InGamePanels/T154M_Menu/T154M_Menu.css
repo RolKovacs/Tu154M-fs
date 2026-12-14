@@ -151,6 +151,13 @@ body.desk ingame-ui#T154M_Menu { width: 100%; height: 100%; min-width: 0; min-he
 .tg.on .sw-t { background: var(--acc); }
 .tg.on .sw-t::after { left: 21px; background: #fff; }
 .tg.dis { opacity: 0.45; pointer-events: none; }
+.tg.sel { flex-direction: column; align-items: stretch; cursor: default; }
+.tiles { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 6px; }
+.tiles button { flex: 0 0 auto; min-width: 78px; margin: 0 6px 6px 0; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+  font-family: "Nunito", "Roboto", "Segoe UI", Arial, sans-serif; font-size: 12px; font-weight: 600; white-space: nowrap;
+  background: #1f3b2d; color: #f4f6ec; border: 1px solid #2d4a3a; }
+.tiles button:hover { border-color: #4e7a5c; }
+.tiles button.on { background: #4e7a5c; color: #f4f6ec; border-color: #d9f26b; }
 
 .looks { display: flex; flex-direction: row; }
 .looks button { flex: 1 1 0; background: var(--card2); border: 1px solid var(--line); border-radius: 9px; padding: 10px; color: var(--tx);
@@ -179,6 +186,8 @@ body.desk ingame-ui#T154M_Menu { width: 100%; height: 100%; min-width: 0; min-he
   color: var(--tx); padding: 10px 14px; border-radius: 8px; font-size: 13px; text-align: center; }
 
 .looks.av button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.looks.av.pics button .pic { width: 100%; padding-top: 56.25%; border-radius: 6px; margin-bottom: 8px; background-size: cover; background-position: center; }
+.opts-h { margin-top: 14px; padding-bottom: 6px; border-bottom: 2px solid var(--tx); }
 .ctl.spread { display: flex; flex-direction: row; align-items: center; }
 .ctl.spread button { width: 28px; height: 28px; border-radius: 6px; background: var(--card2); border: 1px solid var(--line); color: var(--tx); cursor: pointer; }
 .ctl.spread .v { width: 52px; text-align: center; font-weight: 600; font-size: 13px; }

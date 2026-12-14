@@ -67,6 +67,9 @@ static void speckle(const avx::RadarScreen &R) {
 static void draw() {
   if (kav_mode.v() == 1) return;
   const avx::RadarScreen &R = avx::radar_screen();
+  const bool solid = R.unit == 2;
+  const g::Col K = solid ? g::rgba(0.07f, 0.08f, 0.075f, 1) : g::BLACK;
+  if (solid) g::rect(60, 1532, 492, 348, K);
   picture(R);
   speckle(R);
   bool blank = R.blanking_timer < 10;
@@ -75,7 +78,7 @@ static void draw() {
     w::needle(mask_drift2, (float)R.brg, 27, 1320, 560, 560, g::rgba(1, 1, 1, (float)(1 - R.flicker)));
   }
   if (blank) {
-    for (int k = 0; k < 4; k++) arcl(0, 140, 192 - R.arc_ang[k], R.arc_ang[k] - R.arc_ang2[k], g::BLACK);
+    for (int k = 0; k < 4; k++) arcl(0, 140, 192 - R.arc_ang[k], R.arc_ang[k] - R.arc_ang2[k], K);
     g::Col s = g::rgba(0.62f, 1, 0.75f, (float)std::fmax(0, R.sign_brt - R.drift_fade_tmr));
     static const float FAR[4] = {251, 215, 179, 142}, MED[5] = {270, 215, 161, 106, 52}, NEAR[3] = {270, 179, 88};
     for (float r : FAR) for (int k = 0; k < 4; k++) arcl(r, r - 1, 192 - R.ang_far[k], R.ang_far[k] - R.ang_far2[k], s);
@@ -87,15 +90,15 @@ static void draw() {
     w::needle(line_img, (float)std::fmax(-101, std::fmin(101, sw)), 27, 1320, 560, 560);
   }
   g::rect(65, 1541, 476, 340, g::rgba(0, 0, 0, (float)(1 - R.brightness)));
-  arcl(274, 400, -10, 200, g::BLACK);
-  arcl(0, 400, 188, 164, g::BLACK);
+  arcl(274, 400, -10, 200, K);
+  arcl(0, 400, 188, 164, K);
   if (blank) {
     for (int i = 0; i < 203; i++) {
       float a = 0.86f * (float)std::fmin(1.0, R.mask_arr[i] / 0.2);
       if (a > 0) arcl(0, 400, -11.5 + i, 1.2, g::rgba(0, 0, 0, a));
     }
   } else {
-    arcl(0, 400, -15, 205, g::BLACK);
+    arcl(0, 400, -15, 205, K);
   }
 }
 

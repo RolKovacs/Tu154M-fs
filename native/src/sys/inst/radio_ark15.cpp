@@ -67,7 +67,7 @@ static void msfs_link(int n, bool on, double want, double got, double mode, doub
   if (want != L.want_last) { L.want_last = want; L.t_mis = 0; L.tries = 0; }
   if (std::fabs(got - want) <= 0.5) {
     if (L.tries > 0 && L.nlog < 40) { L.nlog++; log("ark15 %d: MSFS ADF tuned to %.1f kHz after %d re-send(s), last by %s", n + 1, got, L.tries,
-                                                    L.tries % 2 ? "ADF_COMPLETE_SET" : "ADF_ACTIVE_SET"); }
+                                                    L.tries % 2 ? "ADF_COMPLETE_SET" : "ADF_ACTIVE_SET (alt BCD)"); }
     L.t_mis = 0; L.tries = 0;
   } else if ((L.t_mis += passed) > (L.tries < 10 ? 2.0 : 30.0)) {
     L.t_mis = 0; L.tries++;

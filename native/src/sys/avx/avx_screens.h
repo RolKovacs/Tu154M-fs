@@ -26,6 +26,10 @@ struct TcasScreen {
   TcasGauge gau[2];
   bool so72_code_pwr;
   char so72_code_show[8];
+  bool ce_active;
+  int ce_mode;
+  char ce_text[16];
+  bool ce_lamp;
 };
 const TcasScreen &tcas_screen();
 
@@ -42,6 +46,27 @@ struct TawsScreen {
   bool test_work; double test_brt; const char *test_msg;
 };
 const TawsScreen &taws_screen();
+
+struct SrpbzCe {
+  bool active;
+  int mode;
+  double brt;
+  bool wel_work; int wel_phase; double wel_brt; char counter_text[16];
+  bool top_work; unsigned char top[80][60]; char top_range[8];
+  bool side_work; double side_h[60], side_dist, side_vvi, side_gs; char side_range[16];
+  bool clk_work; char course_text[8], lat_text[32], lon_text[32], time_text[8], speed_text[12];
+  double course, seconds, speed_scale;
+  bool test_work; const char *test_msg;
+  int msg; bool eng;
+};
+const SrpbzCe &srpbz_ce();
+namespace srpbz {
+bool active();
+void idle();
+void init();
+void logic(double passed);
+void screens(double passed);
+}
 
 struct NvuLeg { char name[32]; double S, Z, DTK; };
 struct NvuNavaid { int type; double lat, lon, freq; char id[8]; char name[64]; bool hasDME; double s, z; };
@@ -70,6 +95,7 @@ struct RadarScreen {
   double arc[203], range_med[203], range_near[203], range_far[203];
   double arc_ang[4], arc_ang2[4], ang_med[4], ang_med2[4], ang_near[4], ang_near2[4], ang_far[4], ang_far2[4];
   bool test_visible[2];
+  int unit;
   int kav_mode; bool kav_on; int kav_xpr; double kav_rng, kav_reff, kav_warm;
 };
 const RadarScreen &radar_screen();

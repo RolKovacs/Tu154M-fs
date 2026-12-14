@@ -1,6 +1,10 @@
 #include "screens.h"
 #include "widgets.h"
 #include "../sys/avx/avx_screens.h"
+#include <cmath>
+#include <cstdio>
+#include <utility>
+#include <string>
 
 namespace t154 {
 namespace scr_tcas {
@@ -10,6 +14,9 @@ static int scale_img, needle_img, scale_40, scale_15, scale_10, scale_5, scale_3
     range_img[5], above_img, below_img, vsi_img, sc_climb, sc_climb10, sc_desc, sc_desc10, sc_maint;
 static int verdana, digital7;
 static g::Ref range_set, xpdr_mode, vvi_fail, cas_fail;
+static g::Ref vsi_type;
+namespace b2 { static void init(); }
+namespace sq { static void init(); }
 
 static void init() {
   const char *M = "main_panel/tcas/tcas_marks.png";
@@ -36,6 +43,9 @@ static void init() {
   xpdr_mode.bind("tu154b2/custom/tcas/xpdr_int_mode");
   vvi_fail.bind("sim/operation/failures/rel_ss_vvi");
   cas_fail.bind("tu154b2/custom/tcas/tcas_fail");
+  vsi_type.bind("tu154b2/custom/anim/vsi_type");
+  b2::init();
+  sq::init();
 }
 
 static void targets(const avx::TcasScreen &S) {
@@ -89,12 +99,203 @@ static void gau(const avx::TcasGauge &G) {
   g::rect(0, 0, 482, 530, g::rgba(0, 0, 0, (float)(1 - G.brightness)));
 }
 
+namespace b2 {
+static int non_intr, prox_trf, ta_trf, ra_trf, dn[3], up[3];
+static void (*tag_draw)(float x, float y, const char *s, g::Col c);
+static int scale_img, needle_img, scale_40, scale_15, scale_10, scale_5, scale_3, mc_img, stby_img, ta_img, test_img, vsi_img,
+    range_img[5], above_img, below_img, sc_climb, sc_climb10, sc_desc, sc_desc10, sc_maint, sc_ndesc2, font;
+
+static void init() {
+  const char *D = "main_panel/tcas_2010/";
+  auto im = [&](const char *f) { return g::image((std::string(D) + f).c_str()); };
+  int M = im("tcas_marks.png");
+  auto mk = [&](float x, float y, float w, float h) { return g::image_part(M, x, 512 - y - h, w, h); };
+  non_intr = mk(333, 4, 18, 18); prox_trf = mk(358, 4, 18, 18); ta_trf = mk(384, 4, 18, 18); ra_trf = mk(407, 4, 18, 18);
+  dn[0] = mk(433, 4, 9, 18); dn[1] = mk(445, 4, 9, 18); dn[2] = mk(457, 4, 9, 18);
+  up[0] = mk(470, 4, 9, 18); up[1] = mk(482, 4, 9, 18); up[2] = mk(494, 4, 9, 18);
+  scale_40 = mk(35, 83, 38, 38); scale_15 = mk(18, 66, 72, 72); scale_10 = mk(123, 65, 102, 102); scale_5 = mk(276, 57, 194, 194);
+  scale_3 = mk(18, 293, 268, 174); mc_img = mk(0, 0, 53, 22); stby_img = mk(8, 190, 110, 46); ta_img = mk(144, 191, 83, 46);
+  test_img = mk(64, 0, 78, 22); vsi_img = mk(252, 0, 52, 24);
+  range_img[4] = mk(372, 262, 112, 24); range_img[3] = mk(372, 399, 112, 24); range_img[2] = mk(372, 364, 112, 24);
+  range_img[1] = mk(372, 329, 112, 24); range_img[0] = mk(372, 293, 112, 24);
+  above_img = mk(372, 433, 113, 22); below_img = mk(371, 465, 115, 22);
+  auto sc = [&](const char *f) { return g::image_part(im(f), 14, 512 - 6 - 482, 482, 482); };
+  scale_img = sc("tcas_scale.png");
+  needle_img = g::image_part(im("tcas_scale.png"), 0, 512 - 478 - 32, 346, 32);
+  sc_climb = sc("tcas_scale_climb.png"); sc_climb10 = sc("tcas_scale_climb_10.png"); sc_desc = sc("tcas_scale_descend.png");
+  sc_desc10 = sc("tcas_scale_descend_10.png"); sc_maint = sc("tcas_scale_maintain_lvl.png");
+  sc_ndesc2 = sc("tcas_scale_not_descend_2.png");
+  font = g::bfont((std::string(D) + "tcas_scr.fnt").c_str());
+}
+
+static void targets(const avx::TcasScreen &S) {
+  double xm = xpdr_mode.v();
+  if (!(xm > 5 || xm == 4)) return;
+  int rs = (int)range_set.v();
+  double rc = rs == 1 ? 0.6 : rs == 2 ? 0.3 : rs == 3 ? 0.2 : rs == 4 ? 0.09 : 1;
+  for (int i = 1; i < 20; i++) {
+    const avx::TcasTarget &t = S.targets[i];
+    int mark = (int)t.mark + 1;
+    if (t.mark == -1 || mark < 1) continue;
+    int img = mark == 2 ? prox_trf : mark == 3 ? ta_trf : mark >= 4 ? ra_trf : non_intr;
+    float x = (float)(t.x * 0.042 * rc + 230.5), y = (float)(t.y * 0.042 * rc + 187.5);
+    if (!(x > 30 && x < 482 - 60 && y > 70 && y < 530 - 100)) continue;
+    g::tex(img, x, y, 26, 26);
+    float above = t.z > 0 ? 1.f : t.z < 0 ? -1.f : 0.f;
+    int k = mark <= 2 ? 0 : mark == 3 ? 1 : 2;
+    g::Col c = k == 0 ? g::WHITE : k == 1 ? g::rgba(1, 1, 0) : g::rgba(1, 0, 0);
+    if (tag_draw) tag_draw(x - 10, y + above * 27 + 2, t.text, c);
+    else g::btext(font, x - 10, y + above * 27 + 2, t.text, c);
+    if (t.rate == -1) g::tex(dn[k], x + 24, y, 18, 26);
+    else if (t.rate == 1) g::tex(up[k], x + 24, y, 18, 26);
+  }
+}
+
+[[maybe_unused]] static void gau(const avx::TcasGauge &G) {
+  int ms = G.mode_show, rs = G.range_show, ra = G.ra_mode;
+  bool pw = G.tcas_power, nta = G.ta_select < 1;
+  bool scl = ms > 2 && pw && nta;
+  if (scl && rs == 4) g::tex(scale_40, 222, 182, 38, 38);
+  if (scl && rs == 3) g::tex(scale_15, 205, 165, 72, 72);
+  if (((ms > 2 && rs == 2) || ms == -1) && pw && nta) g::tex(scale_10, 191, 151, 102, 102);
+  if (scl && rs == 1) g::tex(scale_5, 144, 105, 194, 194);
+  if (scl && rs == 0) g::tex(scale_3, 106, 182, 268, 174);
+  if ((ms <= 2 && ms != -1) || !nta) g::tex(mc_img, 213, 320, 53, 22);
+  g::tex(scale_img, 0, 38, 482, 482);
+  if (pw && (ra == 1 || ra == 2)) g::tex(sc_climb, 0, 38, 482, 482);
+  if (pw && (ra == 3 || ra == 4)) g::tex(sc_climb10, 0, 38, 482, 482);
+  if (pw && (ra == 6 || ra == 7)) g::tex(sc_desc, 0, 38, 482, 482);
+  if (pw && (ra == 8 || ra == 9)) g::tex(sc_desc10, 0, 38, 482, 482);
+  if (pw && ra == 13) g::tex(sc_maint, 0, 38, 482, 482);
+  if (pw && ms == -1) g::tex(sc_ndesc2, 0, 38, 482, 482);
+  if (!nta) g::tex(vsi_img, 360, 95, 54, 26);
+  if (scl && rs >= 0 && rs <= 4) g::tex(range_img[rs], 350, 450, 114, 26);
+  if (ms >= 0 && ms <= 2 && pw && nta) g::tex(stby_img, 50, 95, 112, 48);
+  if (ms == 3 && pw && nta) g::tex(ta_img, 50, 95, 85, 48);
+  if (ms == -1 && pw) g::tex(test_img, 53, 95, 80, 24);
+  if ((G.level == 1 || ms == -1) && pw && nta) g::tex(above_img, 30, 455, 117, 24);
+  if (G.level == -1 && pw && nta) g::tex(below_img, 30, 455, 117, 24);
+  w::needle(needle_img, (float)G.vvi_ang_act, 68, 97, 346, 346);
+  if (G.fl_text[0]) g::btext(font, 30, 420, G.fl_text, g::rgba(0, 1, 1));
+  g::rect(0, 0, 482, 530, g::rgba(0, 0, 0, (float)(1 - G.brightness)));
+}
+}
+
+namespace sq {
+static const float WX0 = -36.0f, WY0 = -36.5f, WX1 = 36.0f, WY1 = 35.0f, SCX = 0.0f, SCY = -0.6f;
+static const float K = 458.f / 72.f, FX = 10, FY = 51, PPM = 12;
+static const float CX = FX + (SCX - WX0) * K, CY = FY + (SCY - WY0) * K;
+static int face, legends[11], atlas, glyph[14];
+enum { L_NOTCAS, L_TAONLY, L_TEST, L_FAIL, L_ABOVE, L_BELOW, L_R3 };
+static const struct { char ch; short x, w; float adv; } GLYPHS[14] = {
+    {'0', 0, 49, 41.0f}, {'1', 49, 49, 41.0f}, {'2', 98, 49, 41.0f}, {'3', 147, 49, 41.0f}, {'4', 196, 49, 41.0f},
+    {'5', 245, 49, 41.0f}, {'6', 294, 49, 41.0f}, {'7', 343, 49, 41.0f}, {'8', 392, 49, 41.0f}, {'9', 441, 49, 41.0f},
+    {'+', 490, 46, 38.0f}, {'-', 536, 37, 28.5f}, {'.', 573, 27, 19.0f}, {' ', 600, 31, 22.25f}};
+static const float G_CAP = 48, G_H = 80, G_BASE = 62, G_PAD = 4;
+static const g::Col C_WHITE = {238 / 255.f, 238 / 255.f, 236 / 255.f, 1};
+
+static void gtext(float x, float y, const char *s, float cap, g::Col c) {
+  const float k = cap / G_CAP;
+  for (; *s; s++) {
+    int i = 0;
+    while (i < 14 && GLYPHS[i].ch != *s) i++;
+    if (i == 14) i = 13;
+    if (GLYPHS[i].ch != ' ') g::tex(glyph[i], x - G_PAD * k, y - (G_H - G_BASE) * k, GLYPHS[i].w * k, G_H * k, c);
+    x += GLYPHS[i].adv * k;
+  }
+}
+static void tag_text(float x, float y, const char *s, g::Col c) { gtext(x, y, s, 25.f, c); }
+
+static void init() {
+  const char *D = "main_panel/tcas_2010/vsisq_";
+  auto im = [&](const char *f) { return g::image((std::string(D) + f + ".png").c_str()); };
+  face = im("face");
+  static const char *LN[11] = {"t_notcas", "t_taonly", "t_test", "t_tcasfail", "t_above", "t_below",
+                               "t_r3", "t_r5", "t_r10", "t_r15", "t_r40"};
+  for (int i = 0; i < 11; i++) legends[i] = im(LN[i]);
+  atlas = im("glyphs");
+  for (int i = 0; i < 14; i++) glyph[i] = g::image_part(atlas, GLYPHS[i].x, 0, GLYPHS[i].w, G_H);
+  b2::tag_draw = tag_text;
+}
+
+static void legend(int i, float x, float y) {
+  int w, h;
+  if (!g::tex_size(legends[i], w, h)) return;
+  float ww = w / PPM * K, hh = h / PPM * K;
+  g::tex(legends[i], CX + x * K - ww / 2, CY + y * K - hh / 2, ww, hh);
+}
+static void pointer(float deg) {
+  const float R0 = 4.0f, R1 = 22.0f, RT = 27.5f, HW = 0.65f;
+  g::save();
+  g::translate(CX, CY);
+  g::rotate(deg);
+  const float p[10] = {-R0 * K, HW * K, -R1 * K, HW * K, -RT * K, 0.f, -R1 * K, -HW * K, -R0 * K, -HW * K};
+  g::poly(p, 5, C_WHITE);
+  g::restore();
+}
+
+static float ang(double v) {
+  static const double T[5][2] = {{0, 0}, {5, 60}, {10, 110}, {20, 145}, {30, 170}};
+  double s = v < 0 ? -1 : 1, a = std::fabs(v);
+  for (int i = 0; i < 4; i++)
+    if (a <= T[i + 1][0]) return (float)(s * (T[i][1] + (T[i + 1][1] - T[i][1]) * (a - T[i][0]) / (T[i + 1][0] - T[i][0])));
+  return (float)(s * 170);
+}
+static void band(double v0, double v1, g::Col c) {
+  float a0 = ang(v0), a1 = ang(v1);
+  g::arc(CX, CY, 26.3f * K, 27.6f * K, 180 - a1, a1 - a0, c);
+}
+
+static void gau(const avx::TcasGauge &G, const avx::TcasScreen &S) {
+  g::rect(0, 0, 482, 530, g::rgba(0.02f, 0.022f, 0.024f, 1));
+  if (!G.vvi_power) return;
+  int ms = G.mode_show, rs = G.range_show, ra = G.ra_mode;
+  bool pw = G.tcas_power, nta = G.ta_select < 1, cf = cas_fail.v() != 0;
+  bool scl = ms > 2 && pw && nta;
+  g::save();
+  g::clip(FX, FY, (WX1 - WX0) * K, (WY1 - WY0) * K);
+  g::translate(CX, CY); g::scale(27.9f * K / 160.f, 27.9f * K / 160.f); g::translate(-241, -279);
+  if (scl && rs == 4) g::tex(b2::scale_40, 222, 182, 38, 38);
+  if (scl && rs == 3) g::tex(b2::scale_15, 205, 165, 72, 72);
+  if (((ms > 2 && rs == 2) || ms == -1) && pw && nta) g::tex(b2::scale_10, 191, 151, 102, 102);
+  if (scl && rs == 1) g::tex(b2::scale_5, 144, 105, 194, 194);
+  if (scl && rs == 0) g::tex(b2::scale_3, 106, 182, 268, 174);
+  if (pw && nta) b2::targets(S);
+  g::unclip();
+  g::restore();
+  g::tex(face, FX, FY, (WX1 - WX0) * K, (WY1 - WY0) * K);
+  const g::Col RED = g::rgba(0.93f, 0.1f, 0.08f), GRN = g::rgba(0.1f, 0.85f, 0.2f);
+  if (pw && (ra == 1 || ra == 2)) { band(-30, 5, RED); band(5, 10, GRN); }
+  if (pw && (ra == 3 || ra == 4)) { band(-30, 12, RED); band(12, 20, GRN); }
+  if (pw && (ra == 6 || ra == 7)) { band(-10, -5, GRN); band(-5, 30, RED); }
+  if (pw && (ra == 8 || ra == 9)) { band(-20, -12, GRN); band(-12, 30, RED); }
+  if (pw && ra == 13) { band(-30, -2, RED); band(-2, 2, GRN); band(2, 30, RED); }
+  if (pw && ms == -1) { band(-30, 0, RED); band(0, 2, GRN); band(10, 30, RED); }
+  const float LX = 13.5f, LY = -0.5f;
+  if (pw && cf && ms >= 0) legend(L_FAIL, LX, LY);
+  else if (ms == -1 && pw) legend(L_TEST, LX, LY);
+  else if (!pw || (ms >= 0 && ms <= 2)) legend(L_NOTCAS, LX, LY);
+  else if (ms == 3 && nta) legend(L_TAONLY, LX, LY);
+  if (!nta) g::tex(b2::vsi_img, CX + 24.9f * K - 27, CY - 29.0f * K - 13, 54, 26);
+  else if (rs >= 0 && rs <= 4 && ms != -1) legend(L_R3 + rs, 24.9f, -29.0f);
+  if ((G.level == 1 || ms == -1) && pw && nta && !cf) legend(L_ABOVE, -26.5f, 32.4f);
+  if (G.level == -1 && pw && nta && !cf) legend(L_BELOW, -26.5f, 32.4f);
+  if (G.fl_text[0]) gtext(CX - 33.0f * K, CY + 27.0f * K, G.fl_text, 25.f, g::rgba(0, 1, 1));
+  pointer((float)G.vvi_ang_act);
+  g::rect(0, 0, 482, 530, g::rgba(0, 0, 0, (float)(1 - G.brightness)));
+}
+}
+
 static void draw() {
   const avx::TcasScreen &S = avx::tcas_screen();
   if (S.so72_code_pwr) {
     g::text(digital7, 23 + 20, 1046 + 41, S.so72_code_show, 102, g::rgba(1, 0.3f, 0.2f));
   }
   static const float X[2] = {11, 518};
+  if (vsi_type.v() == 1) {
+    for (int i = 0; i < 2; i++) { g::save(); g::translate(X[i], 11); sq::gau(S.gau[i], S); g::restore(); }
+    return;
+  }
   for (int i = 0; i < 2; i++) { g::save(); g::translate(X[i], 11); targets(S); g::restore(); }
   for (int i = 0; i < 2; i++) { g::save(); g::translate(X[i], 11); gau(S.gau[i]); g::restore(); }
 }

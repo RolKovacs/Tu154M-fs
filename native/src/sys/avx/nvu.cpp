@@ -90,7 +90,7 @@ static void update(double passed) {
   if (summ != rot_summ) snd_panned_click(SND_NVU_ROT_L, SND_NVU_ROT_R, panel_x, panel_z, dist_gain);
   rot_summ = summ;
   double test_btn = get(D_buttons_lamp_test_front) * std::fmax((get(D_elec_bus27_volt_right) - 10) / 18.5, 0);
-  double day_night = 1 - get(D_lights_day_night_set) * 0.25;
+  double day_night = 1 - get(D_lights_day_night_set) * kLampNightDim;
   double v27 = std::fmax(get(D_elec_bus27_volt_left), get(D_elec_bus27_volt_right));
   double lamps_brt = std::fmax((v27 - 10) / 18.5, 0) * day_night;
   double small = std::fmax((v27 - 10) / 18.5, 0);

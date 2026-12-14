@@ -1,6 +1,7 @@
 #include "clicks.h"
 #include "clicks_state.h"
 #include "../../core/sc_hooks.h"
+#include "../efb/efb.h"
 #include <cmath>
 #include <cstring>
 #include <cstdint>
@@ -442,7 +443,7 @@ static void k_alt_key() {
 }
 static void k_vs_key() { set(k_vs_bug_on, 1 - get(k_vs_bug_on)); }
 static void kav_update(double dt) {
-  set(k_kav_mode, get(a_show_gns) >= 3 ? 1 : 0);
+  set(k_kav_mode, efb::radar_eff() == efb::RADAR_WXR ? 1 : 0);
   if (!kav_powered()) {
     K.was_powered = false;
     K.test_timer = 0; K.da_timer = 0; K.push_wait = -1;

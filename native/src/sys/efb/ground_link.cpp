@@ -31,6 +31,7 @@ static const D kDoor[5] = {D_anim_pax_door_1, D_anim_pax_door_2, D_anim_pax_door
 static double last_board, last_deboard, last_depart, tog_last[5];
 static double plan_pax, snap_pax, snap_st[9], acc;
 static bool active, ext_power, board_done, refuel_toast;
+static bool ext_offer, ext_user_off;
 static int ext_av = -1, ext_unit = -1;
 
 static void init() {
@@ -39,6 +40,7 @@ static void init() {
   for (double &t : tog_last) t = 0;
   plan_pax = snap_pax = 0; acc = 0;
   active = ext_power = board_done = refuel_toast = false;
+  ext_offer = ext_user_off = false;
   ext_av = plat::avar_id("EXTERNAL POWER AVAILABLE");
   ext_unit = plat::unit_id("bool");
 }
@@ -141,7 +143,17 @@ static void update() {
   {
     static double t_ext = 0;
     t_ext += dt;
-    if (t_ext > 1) { t_ext = 0; ext_power = active && ext_av >= 0 && plat::avar_get(ext_av, ext_unit, 1) > 0.5; }
+    if (t_ext > 1) {
+      t_ext = 0;
+      const bool offer = active && ext_av >= 0 && plat::avar_get(ext_av, ext_unit, 1) > 0.5;
+      if (offer && !ext_offer) { ext_user_off = false; log("ground link: stand power offered by the ground-services add-on"); }
+      ext_offer = offer;
+    }
+    static double cart_last = 0;
+    const double cart = get(D_anim_gpu_present);
+    if (cart_last > 0.5 && cart <= 0.5 && ext_offer && !ext_user_off) { ext_user_off = true; log("ground link: GPU off - stand power disconnected too"); }
+    cart_last = cart;
+    ext_power = ext_offer && !ext_user_off;
   }
   if (!active) return;
   if (get(D_tu154b2_crew_ismaster) == 1) return;
@@ -175,6 +187,11 @@ static void update() {
 }
 
 bool ground_link_ext_power() { return glink::ext_power; }
+bool gpu_connected() { return get(D_anim_gpu_present) > 0.5 || glink::ext_power; }
+void gpu_connect(bool on) {
+  set(D_anim_gpu_present, on ? 1 : 0);
+  if (!on && glink::ext_power) { glink::ext_user_off = true; glink::ext_power = false; log("ground link: stand power switched off by the crew"); }
+}
 
 }
 }

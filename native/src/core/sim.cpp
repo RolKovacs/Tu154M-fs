@@ -126,6 +126,38 @@ static double rd(Res &r) {
   r.val = v;
   return v;
 }
+static double gXpSent[8] = {NAN, NAN, NAN, NAN, NAN, NAN, NAN, NAN};
+static long gXpSentAt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+static int gXpSentN = 0;
+static void xpdr_note_sent(double code) { const int i = gXpSentN++ & 7; gXpSent[i] = std::floor(code + 0.5); gXpSentAt[i] = gStamp; }
+static bool xpdr_valid(double c) {
+  if (!(c >= 0 && c <= 7777) || c != std::floor(c)) return false;
+  for (int d = (int)c, k = 0; k < 4; k++, d /= 10) if (d % 10 > 7) return false;
+  return true;
+}
+bool xpdr_outside(double *code) {
+  static int av = -2, au = -1;
+  static long stamp = -1;
+  static double prev = NAN, hit = NAN;
+  if (av == -2) { av = plat::avar_id("TRANSPONDER CODE"); au = plat::unit_id("number"); }
+  if (av < 0) return false;
+  if (stamp != gStamp) {
+    stamp = gStamp;
+    hit = NAN;
+    const double c = std::floor(plat::avar_get(av, au, 1) + 0.5);
+    if (c == c && prev != prev && c > 0 && xpdr_valid(c)) hit = c;
+    if (c == c && prev == prev && c != prev && xpdr_valid(c)) {
+      bool own = false;
+      for (int i = 0; i < 8; i++) if (gXpSent[i] == c && gStamp - gXpSentAt[i] < 300) own = true;
+      if (!own) hit = c;
+    }
+    if (c == c) prev = c;
+  }
+  if (hit != hit) return false;
+  if (code) *code = hit;
+  return true;
+}
+
 static void wr(Res &r, double v) {
   fn_retry(r);
   const SimRow *s = r.row;
@@ -144,6 +176,7 @@ static void wr(Res &r, double v) {
   if (!r.kev.empty()) {
     char code[200];
     double kv = v * s->kk + s->ko;
+    if (r.kev == "XPNDR_SET") xpdr_note_sent(kv);
     if (r.kev == "XPNDR_SET") { int d = (int)(kv + 0.5), b = 0; for (int sh = 0; sh < 16; sh += 4) { b |= (d % 10) << sh; d /= 10; } kv = b; }
     if (r.kev == "ADF_COMPLETE_SET" || r.kev == "ADF2_COMPLETE_SET") kv = adf_bcd32(kv, false);
     if (s->kidx > 0) snprintf(code, sizeof code, "%.9g %d (>K:2:%s)", kv, s->kidx, r.kev.c_str());

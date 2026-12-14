@@ -15,7 +15,7 @@ void update() {
   drums(wc, a, b, c); P(D_gauges_misc_diss_abs_angle_1, a); P(D_gauges_misc_diss_abs_angle_10, b); P(D_gauges_misc_diss_abs_angle_100, c);
   drums(G(D_nvu_diss_wind_spd), a, b, c); P(D_gauges_misc_diss_wind_spd_1, a); P(D_gauges_misc_diss_wind_spd_10, b); P(D_gauges_misc_diss_wind_spd_100, c);
   double tb = G(D_buttons_lamp_test_front) * std::fmax((G(D_elec_bus27_volt_right) - 10) / 18.5, 0);
-  double dn = 1 - G(D_lights_day_night_set) * 0.25;
+  double dn = 1 - G(D_lights_day_night_set) * kLampNightDim;
   double brt = std::fmax((std::fmax(G(D_elec_bus27_volt_left), G(D_elec_bus27_volt_right)) - 10) / 18.5, 0) * dn;
   double m = G(D_nvu_diss_mode);
   P(D_lights_diss_memory, std::fmax(b2i(m == 2 || m == 10) * brt, tb));

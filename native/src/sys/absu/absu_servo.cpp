@@ -41,7 +41,25 @@ static void init_in() {
   for (int a = 0; a < 3; a++) { g_sent[a] = g_sent_prev[a] = NAN; g_flip_n[a] = 0; }
 }
 
+static const double kHoldWin = 0.25, kHoldRate = 0.6;
+static double g_hold_dir[4] = {0, 0, 0, 0}, g_hold_until[4] = {-1, -1, -1, -1};
+double g_steer_kbd = 0;
+static void hold_tick() {
+  const double now = run_time(), passed = dt();
+  for (int ch = 2; ch < 4; ch++) {
+    if (now >= g_hold_until[ch] || g_hold_dir[ch] == 0) continue;
+    const double d = g_hold_dir[ch] * kHoldRate * passed;
+    if (ch == 2) {
+      double &k = g_kbd[2];
+      k += d;
+      const double p = g_sign[2] * g_raw[2];
+      if (p + k > 1) k = 1 - p; else if (p + k < -1) k = -1 - p;
+    } else g_steer_kbd = clamp1(g_steer_kbd + d);
+  }
+}
+
 static void update_in() {
+  hold_tick();
   if (!g_watch) return;
   if (G(D_tu154b2_crew_hascontrol_1) == 1) return;
   bool stab = G(D_buttons_console_absu_stab) == 1;
@@ -185,6 +203,25 @@ void hw_yoke_step(int axis, double d) {
 }
 void hw_yoke_center(int mask) {
   for (int a = 0; a < 3; a++) if (mask & (1 << a)) { absu_servo::g_raw[a] = 0; absu_servo::g_kbd[a] = 0; }
+  if (mask & 4) { absu_servo::g_steer_kbd = 0; absu_servo::g_hold_dir[2] = absu_servo::g_hold_dir[3] = 0; }
+}
+void hw_yoke_hold(int ch, int dir) {
+  if (ch < 2 || ch > 3) return;
+  absu_servo::g_hold_dir[ch] = dir;
+  absu_servo::g_hold_until[ch] = run_time() + absu_servo::kHoldWin;
+}
+double steer_kbd() { return absu_servo::g_steer_kbd; }
+void hw_rudder_half(int side, double sv) {
+  static double half[2] = {0, 0};
+  static bool full = false;
+  if (sv < 0) full = true;
+  double x = full ? (sv + 16383.0) / 32766.0 : sv / 16383.0;
+  x = x < 0 ? 0 : (x > 1 ? 1 : x);
+  half[side > 0 ? 1 : 0] = x;
+  { static double lt = -100; double t = run_time(); if (t - lt > 5) { lt = t; log("absu_servo: rudder half axis %s %.0f -> %.2f (L %.2f R %.2f)", side > 0 ? "plus" : "minus", sv, x, half[0], half[1]); } }
+  absu_servo::g_raw[2] = (half[1] - half[0]) / absu_servo::g_sign[2];
+  absu_servo::g_kbd[2] = 0;
+  absu_servo::g_events++;
 }
 void hw_yoke_watch(bool on) {
   if (on != absu_servo::g_watch) log("absu_servo: hardware flight controls %s", on ? "intercepted (ABSU drives MSFS)" : "released");

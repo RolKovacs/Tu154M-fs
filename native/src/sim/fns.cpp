@@ -663,7 +663,9 @@ void tcas_traffic(const Traffic *t, int n) {
   for (int i = 0; i < n && k < 20; i++) {
     double x, z;
     world_to_local(t[i].lat, t[i].lon, x, z);
-    if ((x - ox) * (x - ox) + (z - oz) * (z - oz) < 2500 && std::fabs(t[i].alt_m - oalt) < 30) continue;
+    if (t[i].is_user > 0.5) continue;
+    if (t[i].on_ground > 0.5) continue;
+    if ((x - ox) * (x - ox) + (z - oz) * (z - oz) < 22500 && std::fabs(t[i].alt_m - oalt) < 60) continue;
     TC.x[k] = x; TC.y[k] = t[i].alt_m; TC.z[k] = z; TC.el[k] = t[i].alt_m; TC.vs[k] = t[i].vs_fpm; k++;
   }
   TC.n = k;
@@ -710,5 +712,6 @@ void start_light_request(int i, bool on, bool starved) {
   if (!lit) e.want = false;
 }
 
-double steer_input() { double v = STEER.get(); return v == v ? v : 0; }
+double steer_kbd();
+double steer_input() { double v = STEER.get(); if (!(v == v)) v = 0; v += steer_kbd(); return v > 1 ? 1 : (v < -1 ? -1 : v); }
 }

@@ -9,8 +9,13 @@ namespace efbg {
 #define SLD(i) ((::t154::D)(-100 - (i)))
 static const char *const SLIDER_DR = "sim/cockpit2/switches/custom_slider_on";
 static int sld_k(::t154::D id) { return -100 - (int)(int16_t)id; }
-static double dg(::t154::D id) { int k = sld_k(id); return (k >= 0 && k < 16) ? ::t154::sim(SLIDER_DR, k) : get(id); }
+static bool is_gpu(::t154::D id) { return id == ::t154::D_anim_gpu_present; }
+static double dg(::t154::D id) {
+  if (is_gpu(id)) return ::t154::efb::gpu_connected() ? 1 : 0;
+  int k = sld_k(id); return (k >= 0 && k < 16) ? ::t154::sim(SLIDER_DR, k) : get(id);
+}
 static void ds(::t154::D id, double v) {
+  if (is_gpu(id)) { ::t154::efb::gpu_connect(v > 0.5); return; }
   int k = sld_k(id);
   if (k >= 0 && k < 16) {
     ::t154::efb::door_slider_set(k, v);
@@ -134,7 +139,7 @@ static float ground_main(float w) {
   {
     int hold = open_doors;
     for (D a : {ANIM("gear_blocks"), ANIM("gpu_present"), ANIM("fuel_tanker_call"), ANIM("catering_call"), ANIM("sensors_caps"), ANIM("engine_caps")})
-      if (get(a) > 0.5) hold++;
+      if (dg(a) > 0.5) hold++;
     if (ladder_on(1)) hold++;
     if (ladder_on(2)) hold++;
     if (hold == 0) ch[nc++] = {L(TX_gs_p_depart), C.green};

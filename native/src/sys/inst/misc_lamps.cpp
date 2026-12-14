@@ -27,7 +27,7 @@ void update() {
   const double passed = dt();
   const double v27L = G(D_elec_bus27_volt_left), v27R = G(D_elec_bus27_volt_right);
   const double test_btn = G(D_buttons_lamp_test_front) * std::max((v27R - 10) / 18.5, 0.0);
-  const double day_night = 1 - G(D_lights_day_night_set) * 0.25;
+  const double day_night = 1 - G(D_lights_day_night_set) * kLampNightDim;
   const double lamps_brt = std::max((std::max(v27L, v27R) - 10) / 18.5, 0.0) * day_night;
   const double DH = std::max(G(D_misc_rv5_dh_signal_left), G(D_misc_rv5_dh_signal_right));
   P(D_lights_decision_height, std::max(DH * lamps_brt, test_btn));

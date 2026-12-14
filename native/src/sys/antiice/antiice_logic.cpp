@@ -73,6 +73,7 @@ static void update() {
       if (so_ice > so_threshold && get(D_failures_rio_fail) != 1) ice_work_timer = 140;
       else if (ice_work_timer > 0) ice_work_timer = ice_work_timer - passed;
       put(D_antiice_ice_detected, bool2int(ice_work_timer > 0));
+      put(D_antiice_ice_detect_ok, bool2int(get(D_failures_rio_fail) != 1));
     }
   } else {
     ice_work_timer = 0;

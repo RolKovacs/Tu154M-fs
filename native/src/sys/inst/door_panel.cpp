@@ -3,7 +3,7 @@ namespace t154 { namespace inst { namespace door_panel {
 static double d1, d2, d3, d4, d5;
 void init() { d1 = d2 = d3 = d4 = d5 = 0; }
 void update() {
-  double dn = 1 - G(D_lights_day_night_set) * 0.25;
+  double dn = 1 - G(D_lights_day_night_set) * kLampNightDim;
   double tb = G(D_buttons_lamp_test_doors) * std::fmax((G(D_elec_bus27_volt_right) - 10) / 18.5, 0);
   double brt = std::fmax((std::fmax(G(D_elec_bus27_volt_left), G(D_elec_bus27_volt_right)) - 10) / 18.5, 0);
   P(D_lights_other_hatches, std::fmax(0 * brt * dn, tb));

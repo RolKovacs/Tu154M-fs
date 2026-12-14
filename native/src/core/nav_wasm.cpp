@@ -53,7 +53,7 @@ struct Rd {
 enum : DWORD { DEF_WPT = 3, DEF_APT = 4, DEF_WPTR = 5 };
 enum : DWORD { REQ_LIST0 = 101, REQ_ONE0 = 1000 };
 enum { L_APT, L_NDB, L_VOR, L_WPT, L_N };
-struct Apt { char id[9]; float lat, lon; };
+struct Apt { char id[9]; float lat, lon; char reg[3]; };
 struct Wix { uint64_t key; char reg[3]; };
 inline uint64_t idkey(const char *s, size_t n) { uint64_t k = 0; for (size_t i = 0; i < 8; i++) k = (k << 8) | (uint8_t)(i < n && s[i] ? s[i] : 0); return k; }
 std::vector<Apt> g_apt;
@@ -94,7 +94,7 @@ void on_apts(const SIMCONNECT_DATA_FACILITY_AIRPORT *d, DWORD n) {
     if (id.empty()) continue;
     char reg[3] = {d[i].Region[0], d[i].Region[1], 0};
     appf(g_txt[T_APT], "%s %s %13.9f %14.9f %6d P 0 0 0 0\n", id.c_str(), reg_or(reg), d[i].Latitude, d[i].Longitude, (int)lround(d[i].Altitude * M2FT));
-    Apt a{}; snprintf(a.id, sizeof a.id, "%s", id.c_str()); a.lat = (float)d[i].Latitude; a.lon = (float)d[i].Longitude;
+    Apt a{}; snprintf(a.id, sizeof a.id, "%s", id.c_str()); a.lat = (float)d[i].Latitude; a.lon = (float)d[i].Longitude; memcpy(a.reg, reg, 3);
     g_aptCell[(int)std::floor(a.lat) * 1000 + (int)std::floor(a.lon)].push_back((int)g_apt.size());
     g_apt.push_back(a);
   }
@@ -223,10 +223,18 @@ void list_work(double budget_ms) {
 }
 
 void add(DWORD def, const char *f) { SimConnect_AddToFacilityDefinition(handle(), def, f); }
+#ifdef T154_MSFS2020
+const char *const kLegF[] = {"TYPE", "FIX_ICAO", "FIX_REGION", "FIX_TYPE", "FIX_LATITUDE", "FIX_LONGITUDE", "FLY_OVER", "DISTANCE_MINUTE",
+                             "TRUE_DEGREE", "TURN_DIRECTION", "ORIGIN_ICAO", "ORIGIN_REGION", "ORIGIN_TYPE", "ORIGIN_LATITUDE",
+                             "ORIGIN_LONGITUDE", "THETA", "RHO", "COURSE", "ROUTE_DISTANCE", "APPROACH_ALT_DESC", "ALTITUDE1", "ALTITUDE2",
+                             "SPEED_LIMIT", "VERTICAL_ANGLE", "ARC_CENTER_FIX_ICAO", "ARC_CENTER_FIX_REGION", "ARC_CENTER_FIX_LATITUDE",
+                             "ARC_CENTER_FIX_LONGITUDE", "RADIUS", "IS_IAF", "IS_IF", "IS_FAF", "IS_MAP", nullptr};
+#else
 const char *const kLegF[] = {"TYPE", "FIX_ICAO", "FIX_REGION", "FIX_TYPE", "FLY_OVER", "DISTANCE_MINUTE", "TRUE_DEGREE", "TURN_DIRECTION",
                              "ORIGIN_ICAO", "ORIGIN_REGION", "ORIGIN_TYPE", "THETA", "RHO", "COURSE", "ROUTE_DISTANCE", "APPROACH_ALT_DESC",
                              "ALTITUDE1", "ALTITUDE2", "SPEED_LIMIT", "VERTICAL_ANGLE", "ARC_CENTER_FIX_ICAO", "ARC_CENTER_FIX_REGION",
                              "RADIUS", "IS_IAF", "IS_IF", "IS_FAF", "IS_MAP", nullptr};
+#endif
 void legs(const char *child) {
   char b[64];
   snprintf(b, sizeof b, "OPEN %s", child); add(DEF_APT, b);
@@ -236,11 +244,18 @@ void legs(const char *child) {
 DWORD last_send() { DWORD sid = 0; SimConnect_GetLastSentPacketID(handle(), &sid); return sid; }
 void define() {
   const DWORD s0 = last_send() + 1;
-  add(DEF_WPTR, "OPEN WAYPOINT"); add(DEF_WPTR, "N_ROUTES"); add(DEF_WPTR, "OPEN ROUTE");
+  add(DEF_WPTR, "OPEN WAYPOINT");
+#ifdef T154_MSFS2020
+  add(DEF_WPTR, "LATITUDE"); add(DEF_WPTR, "LONGITUDE");
+#endif
+  add(DEF_WPTR, "N_ROUTES"); add(DEF_WPTR, "OPEN ROUTE");
   for (const char *f : {"NAME", "TYPE", "NEXT_ICAO", "NEXT_REGION", "NEXT_TYPE", "PREV_ICAO", "PREV_REGION", "PREV_TYPE"}) add(DEF_WPTR, f);
   add(DEF_WPTR, "CLOSE ROUTE"); add(DEF_WPTR, "CLOSE WAYPOINT");
   const DWORD s1 = last_send() + 1;
   add(DEF_WPT, "OPEN WAYPOINT");
+#ifdef T154_MSFS2020
+  add(DEF_WPT, "LATITUDE"); add(DEF_WPT, "LONGITUDE");
+#endif
   for (const char *f : {"N_ROUTES", "N_HOLDING_PATTERNS", "MAGVAR"}) add(DEF_WPT, f);
   add(DEF_WPT, "OPEN ROUTE");
   for (const char *f : {"NAME", "TYPE", "NEXT_ICAO", "NEXT_REGION", "NEXT_TYPE", "PREV_ICAO", "PREV_REGION", "PREV_TYPE"}) add(DEF_WPT, f);
@@ -291,6 +306,7 @@ void define() {
 struct Leg {
   int type; std::string fix, freg; int ftype, flyover, distMin, trueDeg, turn; std::string orig, oreg; int otype;
   float theta, rho, course, dist; int altDesc; float alt1, alt2, spd, vang; std::string ctr, creg; float radius; int iaf, iff, faf, map;
+  double flat = 0, flon = 0, olat = 0, olon = 0, clat = 0, clon = 0;
 };
 struct Cont { int kind; std::string name; int rwNum = 0, rwDes = 0, type = 0, suffix = 0; std::vector<Leg> legs, missed; std::string iaf; int want = 0, wantMissed = 0; };
 struct Rwy { double lat, lon, alt; float hdg, len; int pn, pd, sn, sd; float pthr = 0, sthr = 0; int pen = 0, sen = 0; int pav = 0; };
@@ -309,9 +325,17 @@ struct AptData {
 enum { CK_DEP, CK_ARR, CK_APP, CK_RWT, CK_ENT, CK_APT };
 Leg read_leg(Rd &r) {
   Leg l;
+#ifdef T154_MSFS2020
+  l.type = r.i32(); l.fix = r.str(8); l.freg = r.str(8); l.ftype = r.i32(); l.flat = r.f64(); l.flon = r.f64();
+  l.flyover = r.i32(); l.distMin = r.i32(); l.trueDeg = r.i32(); l.turn = r.i32();
+  l.orig = r.str(8); l.oreg = r.str(8); l.otype = r.i32(); l.olat = r.f64(); l.olon = r.f64();
+  l.theta = r.f32(); l.rho = r.f32(); l.course = r.f32(); l.dist = r.f32(); l.altDesc = r.i32();
+  l.alt1 = r.f32(); l.alt2 = r.f32(); l.spd = r.f32(); l.vang = r.f32(); l.ctr = r.str(8); l.creg = r.str(8); l.clat = r.f64(); l.clon = r.f64();
+#else
   l.type = r.i32(); l.fix = r.str(8); l.freg = r.str(8); l.ftype = r.i32(); l.flyover = r.i32(); l.distMin = r.i32(); l.trueDeg = r.i32(); l.turn = r.i32();
   l.orig = r.str(8); l.oreg = r.str(8); l.otype = r.i32(); l.theta = r.f32(); l.rho = r.f32(); l.course = r.f32(); l.dist = r.f32(); l.altDesc = r.i32();
   l.alt1 = r.f32(); l.alt2 = r.f32(); l.spd = r.f32(); l.vang = r.f32(); l.ctr = r.str(8); l.creg = r.str(8);
+#endif
   l.radius = (r.e - r.p) >= 20 ? r.f32() : 0.f;
   l.iaf = r.i32(); l.iff = r.i32(); l.faf = r.i32(); l.map = r.i32();
   return l;
@@ -461,6 +485,25 @@ void dest(double lat, double lon, double brg, double dist_m, double *ola, double
   double l2 = l1 + std::atan2(std::sin(b) * std::sin(d) * std::cos(p1), std::cos(d) - std::sin(p1) * std::sin(p2));
   *ola = p2 * 180 / M_PI; *olo = std::remainder(l2 * 180 / M_PI, 360.0);
 }
+#ifdef T154_MSFS2020
+int proc_fixes_to_navdb(const AptData &A) {
+  int n = 0;
+  auto one = [&](const std::string &id, const std::string &reg, double la, double lo) {
+    if (id.empty() || (id.size() >= 3 && id[0] == 'R' && id[1] == 'W' && isdigit((unsigned char)id[2]))) return;
+    navdb::add_proc_fix(id.c_str(), reg.c_str(), la, lo); n++;
+  };
+  auto legs = [&](const std::vector<Leg> &v) {
+    for (const Leg &l : v) { one(l.fix, l.freg, l.flat, l.flon); one(l.orig, l.oreg, l.olat, l.olon); one(l.ctr, l.creg, l.clat, l.clon); }
+  };
+  for (const AptData::Proc &p : A.procs) {
+    legs(p.main.legs); legs(p.main.missed);
+    for (const Cont &c : p.rwt) legs(c.legs);
+    for (const Cont &c : p.ent) legs(c.legs);
+    for (const Cont &c : p.apt) legs(c.legs);
+  }
+  return n;
+}
+#endif
 std::string cifp_text(const AptData &A) {
   std::string o;
   for (const Rwy &w : A.rwy) {
@@ -525,7 +568,8 @@ std::string cifp_text(const AptData &A) {
 }
 
 struct Route { std::string name, nx, nreg, pv, preg; };
-struct WptData { std::vector<Route> routes; std::vector<navdb::Hold> holds; std::string id, reg; int ti = 0, recs = 0, bad = 0, ends = 0; };
+struct WptData { std::vector<Route> routes; std::vector<navdb::Hold> holds; std::string id, reg; int ti = 0, recs = 0, bad = 0, ends = 0;
+                 bool has_pos = false; double lat = 0, lon = 0; };
 static const char kWptTypes[3] = {'W', 'V', 'N'};
 struct Try { DWORD def; char type; };
 static const Try kTries[] = {{3, 'W'}, {5, 'W'}, {3, 'V'}, {3, 'N'}, {5, 0}};
@@ -534,6 +578,13 @@ void fill_wpt(void *ctx, const SIMCONNECT_RECV_FACILITY_DATA *d, size_t n) {
   WptData *o = (WptData *)ctx;
   o->recs++;
   Rd r(&d->Data, n);
+#ifdef T154_MSFS2020
+  if (d->Type == SIMCONNECT_FACILITY_DATA_WAYPOINT) {
+    const double la = r.f64(), lo = r.f64();
+    if (!r.bad && la >= -90 && la <= 90 && lo >= -180 && lo <= 180 && !(la == 0 && lo == 0)) { o->has_pos = true; o->lat = la; o->lon = lo; }
+    return;
+  }
+#endif
   if (d->Type == SIMCONNECT_FACILITY_DATA_ROUTE) {
     Route x;
     x.name = r.str(32); r.i32(); x.nx = r.str(8); x.nreg = r.str(8); r.i32(); x.pv = r.str(8); x.preg = r.str(8); r.i32();
@@ -559,6 +610,7 @@ navdb::AwySeg seg(const std::string &a, const std::string &ra, const std::string
   return g;
 }
 void post_fix(const WptData &W) {
+  if (W.has_pos) navdb::add_proc_fix(W.id.c_str(), W.reg.c_str(), W.lat, W.lon);
   for (const Route &x : W.routes) {
     if (!x.nx.empty()) navdb::add_awy_seg(seg(W.id, W.reg, x.nx, x.nreg), x.name.c_str());
     if (!x.pv.empty()) navdb::add_awy_seg(seg(x.pv, x.preg, W.id, W.reg), x.name.c_str());
@@ -585,6 +637,7 @@ struct Job {
   std::deque<std::pair<std::string, std::string>> q;
   std::unordered_set<std::string> seen;
   int nfix = 0, nseg = 0; double t0 = 0;
+  bool guess = false;
   std::unique_ptr<AptData> apt; std::unique_ptr<WptData> wpt;
 };
 std::deque<std::unique_ptr<Job>> g_hi, g_lo;
@@ -592,6 +645,26 @@ std::unique_ptr<Job> g_job;
 struct CifpSlot { int st = 0; std::string txt; };
 std::unordered_map<std::string, CifpSlot> g_cifp;
 
+int next_try(const Job &j, int ti) { int n = ti + 1; if (j.guess && n == kNTries - 1) n++; return n; }
+std::vector<std::string> guess_regions(size_t max) {
+  std::vector<std::string> out;
+  const double la = t154::sim("sim/flightmodel/position/latitude"), lo = t154::sim("sim/flightmodel/position/longitude");
+  std::vector<std::pair<float, int>> d;
+  d.reserve(g_apt.size());
+  const double cl = std::cos(la * M_PI / 180);
+  for (size_t i = 0; i < g_apt.size(); i++) {
+    double dl = std::remainder(g_apt[i].lon - lo, 360.0) * cl, da = g_apt[i].lat - la;
+    d.push_back({(float)(da * da + dl * dl), (int)i});
+  }
+  std::sort(d.begin(), d.end());
+  for (const auto &x : d) {
+    std::string r = cstr(g_apt[x.second].reg, 3);
+    if (r.size() != 2 || std::find(out.begin(), out.end(), r) != out.end()) continue;
+    out.push_back(r);
+    if (out.size() >= max) break;
+  }
+  return out;
+}
 long g_lastHr = 0; bool g_lastEnded = false;
 bool fetch_start(DWORD def, const char *ident, const char *region, char type, DataFn fn, void *ctx) {
   g_cId = g_nextId++; g_cEnded = false; g_cFn = fn; g_cCtx = ctx; g_cT0 = now_s(); g_lastReq = g_cT0; g_cSend = 0;
@@ -616,6 +689,9 @@ bool job_step(Job &j) {
     CifpSlot &s = g_cifp[j.a];
     if (j.apt->have) {
       s.st = 1; s.txt = cifp_text(*j.apt);
+#ifdef T154_MSFS2020
+      log("native: MSFS 2020 procedure fix positions for %s: %d leg fixes checked against navdb", j.a.c_str(), proc_fixes_to_navdb(*j.apt));
+#endif
       log("native: airport procedures fetched on demand: %d runways, %d procedures, %.2f s", (int)j.apt->rwy.size(), (int)j.apt->procs.size(), now_s() - j.t0);
     } else { s.st = 2; log("native: airport procedures: no such airport in the sim (%.2f s)", now_s() - j.t0); }
     return true;
@@ -625,17 +701,24 @@ bool job_step(Job &j) {
     const std::string &id = j.kind == JK_FIX ? j.a : j.b, &rg = j.kind == JK_FIX ? j.b : j.c;
     if (!rg.empty()) j.q.push_back({id, rg}); else for (const std::string &r : regions_of(id)) j.q.push_back({id, r});
     if (j.q.empty()) j.q.push_back({id, ""});
+#ifdef T154_MSFS2020
+    if (j.kind == JK_FIX && rg.empty() && j.q.size() == 1 && j.q.front().second.empty()) {
+      for (const std::string &r : guess_regions(10)) j.q.push_back({id, r});
+      j.guess = j.q.size() > 1;
+    }
+#endif
     for (auto &x : j.q) j.seen.insert(x.first + "|" + x.second);
     if (g_logFix++ < 200) log("native: %s %s %s/%s requested (%d candidates)", j.kind == JK_WALK ? "airway walk" : "fix routes", j.kind == JK_WALK ? j.a.c_str() : "", id.c_str(), rg.c_str(), (int)j.q.size());
-  } else if (j.wpt && j.wpt->routes.empty() && j.wpt->holds.empty() && j.wpt->ti + 1 < kNTries) {
+  } else if (j.wpt && j.wpt->routes.empty() && j.wpt->holds.empty() && !j.wpt->has_pos && next_try(j, j.wpt->ti) < kNTries) {
     if (g_logFix < 200 && (j.kind == JK_WALK ? j.nfix == 0 : true)) { g_logFix++; log("native: facility %s/%s attempt %d (def %lu type %c): %s, %d records", j.wpt->id.c_str(), j.wpt->reg.c_str(), j.wpt->ti, (unsigned long)kTries[j.wpt->ti].def, kTries[j.wpt->ti].type ? kTries[j.wpt->ti].type : '-', !hadReq ? "request failed" : g_lastEnded ? "ended" : "timed out", j.wpt->recs); }
-    std::string id = j.wpt->id, rg = j.wpt->reg; int ti = j.wpt->ti + 1;
+    std::string id = j.wpt->id, rg = j.wpt->reg; int ti = next_try(j, j.wpt->ti);
     j.wpt.reset(new WptData); j.wpt->id = id; j.wpt->reg = rg; j.wpt->ti = ti;
     if (!fetch_start(kTries[ti].def, id.c_str(), rg.c_str(), kTries[ti].type, fill_wpt, j.wpt.get())) log("native: facility request %s/%s attempt %d failed (hr 0x%08lx)", id.c_str(), rg.c_str(), ti, (unsigned long)g_lastHr);
     return false;
   } else if (j.wpt) {
     if (g_logFix < 200 && (j.kind == JK_WALK ? j.nfix == 0 : true)) { g_logFix++; log("native: facility %s/%s attempt %d: %d records, %d routes, %d holds, %d unreadable", j.wpt->id.c_str(), j.wpt->reg.c_str(), j.wpt->ti, j.wpt->recs, (int)j.wpt->routes.size(), (int)j.wpt->holds.size(), j.wpt->bad); }
-    if (!j.wpt->routes.empty() || !j.wpt->holds.empty()) {
+    if (!j.wpt->routes.empty() || !j.wpt->holds.empty() || j.wpt->has_pos) {
+      if (j.guess && j.wpt->has_pos) { log("native: fix %s found in region %s (outside the MSFS 2020 fix list)", j.wpt->id.c_str(), j.wpt->reg.c_str()); j.q.clear(); }
       j.nfix++;
       post_fix(*j.wpt);
       if (j.kind == JK_WALK)
@@ -652,6 +735,7 @@ bool job_step(Job &j) {
     j.wpt.reset();
   }
   if (j.q.empty() || j.nfix >= 600) {
+    if (j.kind == JK_FIX && j.b.empty()) navdb::fix_search_done(j.a.c_str());
     if (j.kind == JK_WALK) { navdb::awy_busy(-1); log("native: airway fetched on demand: %d fixes, %d links, %.2f s", j.nfix, j.nseg, now_s() - j.t0); }
     return true;
   }

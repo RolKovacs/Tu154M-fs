@@ -25,7 +25,7 @@ static void needle_pos(double &ang, double need, double dt, double &v, const Nee
 
 static void lamps() {
   const double test_btn = get(D_buttons_lamp_test_hydro) * fmax2((get(D_elec_bus27_volt_right) - 10) / 18.5, 0);
-  const double lamps_brt = fmax2((fmax2(get(D_elec_bus27_volt_left), get(D_elec_bus27_volt_right)) - 10) / 18.5, 0);
+  const double lamps_brt = fmax2((fmax2(get(D_elec_bus27_volt_left), get(D_elec_bus27_volt_right)) - 10) / 18.5, 0) * (1 - get(D_lights_day_night_set) * kLampNightDim);
   auto L = [&](D out, double on) { put(out, fmax2(on * lamps_brt, test_btn)); };
   const double tl2 = get(D_fuel_auto_tank_level_2), tl3 = get(D_fuel_auto_tank_level_3);
   L(D_lights_small_fuel_tank3_left_fail, b2i(tl3 == -1));

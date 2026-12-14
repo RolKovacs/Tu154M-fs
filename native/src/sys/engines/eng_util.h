@@ -59,9 +59,21 @@ inline void starter_cmd(int i, bool begin) {
 }
 
 inline void starter_watchdog(int i, double now) {
-  static double last[3] = {-9, -9, -9};
-  if (starter_held(i) || efb_engine_cranking(i)) return;
-  if (sim("sim/flightmodel2/engines/starter_is_running", i) < 0.5) return;
+  static double last[3] = {-9, -9, -9}, since[3] = {-1, -1, -1};
+  if (starter_held(i) || efb_engine_cranking(i)) { since[i] = -1; return; }
+  if (sim("sim/flightmodel2/engines/starter_is_running", i) < 0.5) { since[i] = -1; return; }
+  if (since[i] < 0 || now < since[i]) since[i] = now;
+  {
+    static double lastMix[3] = {-9, -9, -9};
+    static int nm[3];
+    if (sim("sim/cockpit2/engine/actuators/mixture_ratio", i) > 0.05 && sim("sim/flightmodel2/engines/engine_is_burning_fuel", i) < 0.5 &&
+        now - since[i] >= 1.5 && now - lastMix[i] >= 1) {
+      lastMix[i] = now;
+      sim_set("sim/cockpit2/engine/actuators/mixture_ratio", 0, i);
+      char k[48]; snprintf(k, sizeof k, "0 (>K:MIXTURE%d_SET)", i + 1); plat::calc(k);
+      if (++nm[i] <= 4 || nm[i] % 50 == 0) log("start: engine %d starter engaged with no start running and its stop lever open - lever closed (%d)", i + 1, nm[i]);
+    }
+  }
   static int n[3];
   if (now - last[i] < (n[i] >= 3 ? 30 : 1)) return;
   last[i] = now;

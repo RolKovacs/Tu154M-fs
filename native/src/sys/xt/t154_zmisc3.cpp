@@ -19,6 +19,12 @@ double filt(double target, double cur, double rate) {
   if (target <= 0 + 0.001 && cur <= 0 + 0.01) return 0;
   return cur + (target - cur) * k;
 }
+void take_outside_code(D d1, D d2, D d3, D d4) {
+  double c = 0;
+  if (!xpdr_outside(&c)) return;
+  const int v = (int)c;
+  xs(d1, v / 1000); xs(d2, v / 100 % 10); xs(d3, v / 10 % 10); xs(d4, v % 10);
+}
 void lamp_to(D l, bool up) {
   const double v = xg(l);
   if (up) { if (v < 1) xs(l, v + 6 * sp()); }
@@ -97,12 +103,15 @@ void drums(double alt, double knob, D d100, D d1000, D d10000, D p1, D p10, D p1
   xs(p10, std::floor(lmod(knob, 100) * 0.1) + std::fmax(xg(p1) - 9, 0));
   xs(p100, std::floor(lmod(knob, 1000) * 0.01) + std::fmax(xg(p10) - 9, 0));
 }
+D DR10_UVO = (D)-1, DR10_VEM = (D)-1, D_VBE_TYPE = (D)-1;
 void uvo15() {
   xs(D_simc_uvo15_needle, xg(D_svs_svs_alt_rel));
+  xs(DR10_UVO, lmod(xg(D_simc_uvo15_needle), 100));
   drums(xg(D_simc_uvo15_needle), xg(D_simc_uvo15_press_knob), D_simc_uvo15_alt_dr_100, D_simc_uvo15_alt_dr_1000,
         D_simc_uvo15_alt_dr_10000, D_simc_uvo15_press_1, D_simc_uvo15_press_10, D_simc_uvo15_press_100);
 }
 void vem72() {
+  xs(DR10_VEM, lmod(xg(D_simc_vem72_needle), 100));
   drums(xg(D_simc_vem72_needle), xg(D_simc_vem72_press_knob), D_simc_vem72_alt_dr_100, D_simc_vem72_alt_dr_1000,
         D_simc_vem72_alt_dr_10000, D_simc_vem72_press_1, D_simc_vem72_press_10, D_simc_vem72_press_100);
 }
@@ -115,6 +124,7 @@ void co63_co70() {
   const bool pwr = xg(D_elec_bus27_volt_left) > 15 && xg(D_elec_bus115_1_volt) > 100;
   const double light = sim("sim/cockpit/radios/transponder_light");
   if (xg(D_simc_co70_pwr) < xg(D_simc_co63_pwr) && pwr) {
+    take_outside_code(D_simc_co63_sqwk_1, D_simc_co63_sqwk_2, D_simc_co63_sqwk_3, D_simc_co63_sqwk_4);
     sim_set(XPDR_CODE, xg(D_simc_co63_sqwk_1) * 1000 + xg(D_simc_co63_sqwk_2) * 100 + xg(D_simc_co63_sqwk_3) * 10 + xg(D_simc_co63_sqwk_4));
     if (xg(D_simc_co63_mode) == 2) {
       const double m2 = xg(D_simc_co63_mode2);
@@ -132,6 +142,7 @@ void co63_co70() {
     if (m == 0) sim_set(XPDR_MODE, 1);
     else if (m == 1) sim_set(XPDR_MODE, 2);
     else if (m == 3) sim_set(XPDR_MODE, 3);
+    take_outside_code(D_simc_co70_sqwk_1, D_simc_co70_sqwk_2, D_simc_co70_sqwk_3, D_simc_co70_sqwk_4);
     sim_set(XPDR_CODE, xg(D_simc_co70_sqwk_1) * 1000 + xg(D_simc_co70_sqwk_2) * 100 + xg(D_simc_co70_sqwk_3) * 10 + xg(D_simc_co70_sqwk_4));
     if (xg(D_simc_co70_sign) > 0) ident_once();
     if (xg(D_simc_co70_control) > 0 && co63_co70_control_timeout < 1) co63_co70_control_timeout = 10;
@@ -147,7 +158,7 @@ void co63_co70() {
 
 void agr(D pitch, D roll, D pitch_new, D roll_new, double v36, D pkp_on, double gs) {
   const double rd = lmod(xg(roll) - xg(roll_new) + 540, 360) - 180;
-  double k = 0;
+  double k = 1;
   if (v36 > 5 && xg(pkp_on) > 0) k = 5;
   else if (gs > 0.8) k = 2;
   if (k > 0) {
@@ -178,7 +189,7 @@ void misc() {
     const double rdR = lmod(xg(D_gauges_ahz_roll_R) - xg(D_simc_gauges_ahz_roll_R_new) + 540, 360) - 180;
     agr(D_gauges_ahz_pitch_L, D_gauges_ahz_roll_L, D_simc_gauges_ahz_pitch_L_new, D_simc_gauges_ahz_roll_L_new, v36l,
         D_switchers_ovhd_pkp_left_on, gs);
-    double k = 0;
+    double k = 1;
     if (v36r > 5 && xg(D_switchers_ovhd_pkp_right_on) > 0) k = 5;
     else if (gs > 0.8) k = 2;
     const D PN = D_simc_gauges_ahz_pitch_R_new, RN = D_simc_gauges_ahz_roll_R_new;
@@ -310,7 +321,13 @@ void after_physics() {
   misc();
   ssos();
   rain_snow_frtchk();
-  if (xg(D_simc_b2_kontur_90th) < 1) { uvo15(); vem72(); co63_co70(); }
+  const bool alt90 = xg(D_VBE_TYPE) == 2;
+  if (xg(D_simc_b2_kontur_90th) < 1 || alt90) {
+    if (xg(D_simc_uvo15_press_knob) < 1) xs(D_simc_uvo15_press_knob, 760);
+    if (xg(D_simc_vem72_press_knob) < 1) xs(D_simc_vem72_press_knob, 760);
+    uvo15(); vem72();
+  }
+  if (xg(D_simc_b2_kontur_90th) < 1) co63_co70();
   run_after_time(run_10sec, 10);
 }
 
@@ -319,6 +336,8 @@ void chunk() {
   for (int i = 1; i <= 44; i++) { std::snprintf(n, sizeof n, "sim/custom/cabin/sw_%d", i); SW[i] = xd(n); }
   for (int i = 1; i <= 13; i++) { std::snprintf(n, sizeof n, "sim/custom/cabin/lamp%d", i); LAMP[i] = xd(n); }
   for (int i = 1; i <= 7; i++) { std::snprintf(n, sizeof n, "sim/custom/cabin/push_%d", i); PUSH[i] = xd(n); }
+  DR10_UVO = xd("tu154b2/custom/gauges/alt/uvo15_dr_10"); DR10_VEM = xd("tu154b2/custom/gauges/alt/vem72_dr_10");
+  D_VBE_TYPE = xd("tu154b2/custom/anim/vbe_type");
   ssos_test_alarm = ssos_loc_alarm = ssos_timeout = co63_co70_control_timeout = change_eng_light_angle = 0;
   lav_test_count = lamp7_counter = 0;
   xs(D_simc_co70_sel, 1);

@@ -26,7 +26,7 @@
   const C = { PAX: 1, CARGO: 2, KITCHEN: 3, CABIN: 4, PRESET: 5, FUEL: 6, TANK: 7, LOAD_NOW: 8, LOAD_SLOW: 9,
     STARTUP: 20, STARTUP_CANCEL: 21, STARTUP_DEFAULT: 22, DOOR: 23, GPU: 24, CHOCKS: 25, STAIRS: 26, GND_PRESET: 27, SERVICE: 28, DEICE_TYPE: 29, DEICE_START: 30,
     LOOK: 40, AVATARS: 41, EFB_SHOWN: 42, TABLET: 43, FLTNO: 44, CABIN_LIGHT: 45, LOADSCREEN: 46,
-    AVIONICS: 47, SYNC_BARO: 48, SYNC_LIGHTS: 49, NOSEWHEEL: 50, THRO_SPREAD: 51, REALISM: 52, GND_VEH: 53, AUTOLADDER: 54, ANTENNA: 55, YOKES: 56, TAWS_WARN: 57, CLIP: 58,
+    AVIONICS: 47, NVU_OVHD: 59, VBE_TYPE: 65, VSI_TYPE: 66, GROZA_TYPE: 70, XPDR_TYPE: 71, SYNC_BARO: 48, SYNC_LIGHTS: 49, NOSEWHEEL: 50, THRO_SPREAD: 51, REALISM: 52, GND_VEH: 53, AUTOLADDER: 54, ANTENNA: 55, YOKES: 56, TAWS_WARN: 57, CLIP: 58,
     ACFT_VOL: 60, CREW_VO: 61, EFB_VOL: 62, CALLOUT_VOL: 63, VOICE_LANG: 64, EFB_LANG: 80, FAIL_LEVEL: 81, SAVE_CFG: 82, P2D: 90, CHK: 97 };
 
   const PREF_KEY = "T154M_MENU_PREFS";
@@ -87,7 +87,7 @@
     "ST_DEICE_TYPE", "ST_DEICE_RUN", "ST_DEICE_TIME", "ST_DEICE_HOLD", "ST_DEICE_CAN", "ST_DEICE_WAS",
     "ST_AVIONICS", "ST_SYNC_BARO", "ST_SYNC_LIGHTS", "ST_NOSEWHEEL", "ST_THRO_SPREAD",
     "ST_REAL_0", "ST_REAL_1", "ST_REAL_2", "ST_REAL_3", "ST_REAL_4", "ST_REAL_5", "ST_GND_VEH", "ST_AUTOLADDER", "ST_ANTENNA", "ST_YOKES",
-    "ST_P2D_L", "ST_P2D_S1", "ST_P2D_S2", "ST_P2D_TURN", "ST_P2D_MODE", "ST_STAB_IND", "ST_TAWS_WARN", "ST_CHK", "ST_GROZA"];
+    "ST_P2D_L", "ST_P2D_S1", "ST_P2D_S2", "ST_P2D_TURN", "ST_P2D_MODE", "ST_STAB_IND", "ST_TAWS_WARN", "ST_CHK", "ST_NVU_OVHD", "ST_GROZA", "ST_INST", "ST_PANEL_OPT2", "ST_RADAR"];
   function readAll() { for (const n of ST) S[n] = B.get("T154M_" + n); }
 
   const ZONES = [["I", 18], ["II", 44], ["IV", 48], ["V", 42], ["VI", 14]];
@@ -110,6 +110,17 @@
   const CKOPTS = [["Show yokes", "hide them to reach the HSI knobs and lower panel", "ST_YOKES", C.YOKES, 0],
     ["Cabin main lights", "", "ST_CABIN_LIGHT_0", C.CABIN_LIGHT, 0], ["Cabin side lights", "", "ST_CABIN_LIGHT_1", C.CABIN_LIGHT, 1],
     ["Cabin standby lights", "", "ST_CABIN_LIGHT_2", C.CABIN_LIGHT, 2]];
+  const PANELOPTS = [["Overhead NVU panel", "FMS layout: the NVU control panel on the overhead; off = blank panel", "ST_NVU_OVHD", C.NVU_OVHD, 0, "fms"]];
+  const INSTSEL = [["Altimeters", "2010s: digital VBE-2A with the round LCD scale; VBE-SM: the same unit with a black altitude screen; 2000s: VBE-SVS units; 1990s: older units", "ST_INST_VBE", C.VBE_TYPE, "inst_vbe", 1],
+    ["VSI / TCAS", "2010s: LCD vertical speed and traffic indicators; 2000s: current units; 1990s: older units", "ST_INST_VSI", C.VSI_TYPE, "inst_vsi"]];
+  const INSTGEN = [[2, "1990s"], [0, "2000s"], [1, "2010s"]];
+  const GROZASEL = ["Weather radar", "Any radar in any layout, in the radar spot of the centre panel. Layout default: FMS - WXR-1000, KLN 90B + GROZA - GROZA-154, KONTUR - GROZA-M-154. GROZA-M-154: power, mode, range and tilt on a pedestal panel at the front right of the throttles, the KURS selectors at the aft end of the pedestal",
+    [[0, "Layout default"], [1, "GROZA-154"], [2, "GROZA-M-154"], [3, "WXR-1000"]]];
+  const GROZADESC = {
+    fms: "Any radar in the radar spot of the centre panel (default WXR-1000). With GROZA-M-154 the GROZA control panel (power, mode, range, tilt) sits on the pedestal at the front right of the throttles, as in the KONTUR layout, and the KURS 1 / KURS 2 course selectors move to the aft end of the pedestal. GROZA-154 and WXR-1000 have their controls on the indicator itself; the KURS selectors stay at the front right of the throttles",
+    kln: "Any radar in the radar spot of the centre panel (default GROZA-154). With GROZA-M-154 the GROZA control panel (power, mode, range, tilt) sits on the pedestal at the front right of the throttles, as in the KONTUR layout, and the KURS 1 / KURS 2 course selectors move to the aft end of the pedestal. GROZA-154 and WXR-1000 have their controls on the indicator itself; the KURS selectors stay at the front right of the throttles",
+    kontur: "Any radar in the radar spot of the centre panel (default GROZA-M-154). In the KONTUR layout the GROZA control panel (power, mode, range, tilt) sits on the pedestal at the front right of the throttles only with GROZA-M-154; the KURS course selectors (CKN1/VOR1, CKN2/VOR2) are then at the aft end of the pedestal. GROZA-154 and WXR-1000 have their controls on the indicator itself, and the KURS 1 / KURS 2 selectors take the place of the GROZA panel" };
+  const INSTGEN_ALT = INSTGEN.concat([[3, "VBE-SM"]]);
   const SNDOPTS = [["Crew callouts and checklists", "voice of the crew", "ST_CREW_VO", C.CREW_VO, 0]];
   const REALOPTS = [["Variometer with delay", "the vertical speed indicators lag like the real ones", "ST_REAL_1", C.REALISM, 1],
     ["Realistic altimeters", "altimeter errors and lag; off: all altimeters show the same altitude (scatter: tablet Settings)", "ST_REAL_3", C.REALISM, 3],
@@ -183,6 +194,24 @@
     toggles($("ground"), GROUND);
     toggles($("efbopts"), EFBOPTS);
     toggles($("ckopts"), CKOPTS);
+    toggles($("panelopts"), PANELOPTS);
+    {
+      const row = el("div", "tg sel", '<div class="l"><b>' + GROZASEL[0] + "</b><span>" + GROZASEL[1] + '</span></div><div class="tiles" id="inst_groza">' +
+        GROZASEL[2].map((g) => '<button data-g="' + g[0] + '">' + g[1] + "</button>").join("") + "</div>");
+      row.id = "row_groza"; $("panelopts").insertBefore(row, $("panelopts").firstChild);
+      segPick("inst_groza", "data-g", (v) => B.cmd(C.GROZA_TYPE, +v, 0, GROZASEL[0] + ": " + (GROZASEL[2].find((g) => g[0] === +v) || [0, "?"])[1]));
+    }
+    for (const it of INSTSEL) {
+      const row = el("div", "tg sel", '<div class="l"><b>' + it[0] + "</b><span>" + it[1] + '</span></div><div class="tiles" id="' + it[4] + '">' +
+        (it[5] ? INSTGEN_ALT : INSTGEN).map((g) => '<button data-g="' + g[0] + '">' + g[1] + "</button>").join("") + "</div>");
+      $("panelopts").appendChild(row);
+      segPick(it[4], "data-g", (v) => B.cmd(it[3], +v, 0, it[0] + ": " + ((it[5] ? INSTGEN_ALT : INSTGEN).find((g) => g[0] === +v) || [0, "?"])[1]));
+    }
+    {
+      const ce = document.querySelector('#avionics button[data-av="5"]');
+      if (ce) { const b = ce.querySelector("b"), sp = ce.querySelector("span");
+        if (b) b.textContent = "KLN 90B + GROZA + KONTUR"; if (sp) sp.textContent = "Other centre panel: flat GROZA, KONTUR display, KLN 90B below it."; }
+    }
     toggles($("sndopts"), SNDOPTS);
     toggles($("realopts"), REALOPTS);
     toggles($("gndopts"), GNDOPTS);
@@ -198,7 +227,7 @@
     ACCENTS.forEach((c, k) => { const b = el("button"); b.style.background = c; b.onclick = () => { P.accent = k; savePrefs(); applyAccent(); }; $("accents").appendChild(b); });
 
     try { if (typeof RegisterToolBarListener === "function" && !window.__t154tb) window.__t154tb = RegisterToolBarListener(); } catch (e) { }
-    $("t_close").onclick = () => {
+    if ($("t_close")) $("t_close").onclick = () => {
       const ui = document.querySelector("ingame-ui"), id = ui ? ui.getAttribute("panel-id") : "";
       try { if (ui && typeof ui.closePanel === "function") { ui.closePanel(); return; } } catch (e) { }
       try {
@@ -253,7 +282,8 @@
     segPick("di_type", "data-t", (t) => B.cmd(C.DEICE_TYPE, +t, 0, "De-icing fluid: type " + FLUID[+t]));
     $("di_start").onclick = () => { if (S.ST_DEICE_CAN > 0 && !(S.ST_DEICE_RUN > 0)) B.cmd(C.DEICE_START, 0, 0, "De-icing started"); else toast("De-icing: aircraft stopped on stand, chocks removed"); };
     segPick("tawswarn", "data-tw", (v) => B.cmd(C.TAWS_WARN, +v, 0, +v ? "SRPBZ warnings: on" : "SRPBZ warnings: off"));
-    segPick("avionics", "data-av", (v) => B.cmd(C.AVIONICS, +v, 0, +v === 0 ? "Avionics: KLN 90B + GROZA" : "Avionics: FMS + KAV-485"));
+    segPick("avionics", "data-av", (v) => { if (+v === 5 && !expOn()) return;
+      B.cmd(C.AVIONICS, +v, 0, "Panels: " + ({0: "KLN 90B + GROZA", 5: "KLN 90B + GROZA + KONTUR"}[+v] || "FMS + KAV-485")); });
     segPick("sync_baro", "data-s", (v) => B.cmd(C.SYNC_BARO, +v));
     segPick("sync_lights", "data-s", (v) => B.cmd(C.SYNC_LIGHTS, +v));
     segPick("nosewheel", "data-n", (v) => B.cmd(C.NOSEWHEEL, +v));
@@ -261,6 +291,7 @@
     $("spr_p").onclick = () => B.cmd(C.THRO_SPREAD, Math.min(1, Math.round(S.ST_THRO_SPREAD * 10 + 1) / 10));
     segPick("gveh", "data-g", (v) => B.cmd(C.GND_VEH, +v));
   }
+  function expOn() { return B.get("T154_opt_experimental") > 0; }
   function packFlt(s) { let v = 0; for (let k = 0; k < 4; k++) { const c = s.charCodeAt(k) || 0; const d = c >= 48 && c <= 57 ? 1 + c - 48 : c >= 65 && c <= 90 ? 11 + c - 65 : 0; v = v * 37 + d; } return v; }
   function unpackFlt(v) { let s = ""; const d = []; for (let k = 0; k < 4; k++) { d.unshift(v % 37); v = Math.floor(v / 37); } for (const x of d) if (x > 0) s += x <= 10 ? String(x - 1) : String.fromCharCode(65 + x - 11); return s; }
 
@@ -313,7 +344,7 @@
     const cn = $("conn"); setText(cn, on ? "connected" : "aircraft module not running"); cn.className = "t-sub" + (on ? " ok" : "");
     for (const e of document.querySelectorAll("[data-unit]")) setText(e, wu());
     if (on) {
-      const kln = S.ST_AVIONICS === 0, tb = $("tabs").querySelector('[data-tab="p2d:uns"],[data-tab="p2d:kln"]');
+      const kln = S.ST_AVIONICS === 0 || S.ST_AVIONICS === 5, tb = $("tabs").querySelector('[data-tab="p2d:uns"],[data-tab="p2d:kln"]');
       if (tb && (tb.getAttribute("data-tab") === "p2d:kln") !== kln) {
         tb.setAttribute("data-tab", kln ? "p2d:kln" : "p2d:uns");
         tb.title = kln ? "KLN 90B GPS (falcon71 KLN 90B package)" : "FMS control display unit (FMS 1 / FMS 2)";
@@ -357,9 +388,10 @@
     const pk = $("parked"); setText(pk, S.ST_PARKED ? "parked" : "not parked: states need the aircraft stopped on the ground"); pk.className = "pill " + (S.ST_PARKED ? "ok" : "warn");
     setText("s_eng", S.ST_ENG_RUN + " of 3 running"); setText("s_apu", S.ST_APU ? "running" : "off"); setText("s_bat", S.ST_BATT ? "on" : "off");
     setText("s_def", S.ST_STARTUP_DEFAULT < 0 ? "no change" : STATES[S.ST_STARTUP_DEFAULT][0]);
+    { const ins = Math.round(S.ST_INST || 0); S.ST_INST_VBE = ins % 4; S.ST_INST_VSI = Math.floor(ins / 4) % 3; }
+    { const po = Math.round(S.ST_PANEL_OPT2 || 0); S.ST_OPT_GROZA = po % 3; }
+    if (S.ST_RADAR >= 10) { const r = Math.round(S.ST_RADAR); S.ST_OPT_GROZA = r % 10; S.ST_RADAR_EFF = Math.floor(r / 10); }
     for (const t of R.toggles) setOn(t[0], S[t[1]] > 0);
-    for (const e of $("looks").querySelectorAll(".lk")) setOn(e, +e.getAttribute("data-look") === S.ST_LOOK);
-    setText("look_now", S.ST_LOOK === 1 ? "PL beige livery" : "standard livery");
     if (document.activeElement !== $("fltno")) { const f = unpackFlt(S.ST_FLTNO); if ($("fltno").value !== f) $("fltno").value = f; }
     renderVols();
     segShow("voice", "data-v", S.ST_VOICE_LANG);
@@ -377,9 +409,19 @@
     setText("di_can", can ? "can come" : "not possible");
     $("di_warn").classList.toggle("hidden", can);
     setText("di_start", run ? "De-icing in progress..." : "Start de-icing"); $("di_start").classList.toggle("dis", run || !can);
-    segShow("avionics", "data-av", S.ST_AVIONICS === 0 ? 0 : 4);
+    segShow("avionics", "data-av", S.ST_AVIONICS === 0 || S.ST_AVIONICS === 5 ? S.ST_AVIONICS : 4);
+    { const ce = document.querySelector('#avionics button[data-av="5"]'); if (ce) ce.classList.toggle("hidden", !expOn()); }
+    { const fms = !(S.ST_AVIONICS === 0 || S.ST_AVIONICS === 5);
+      const lay = { fms: fms };
+      PANELOPTS.forEach((o, i) => { const r = $("panelopts").querySelectorAll(".tg:not(.sel)")[i]; if (r) r.classList.toggle("hidden", o[5] in lay && !lay[o[5]]); });
+      segShow("inst_vbe", "data-g", S.ST_INST_VBE); segShow("inst_vsi", "data-g", S.ST_INST_VSI);
+      segShow("inst_groza", "data-g", S.ST_OPT_GROZA);
+      { const sp = $("row_groza") && $("row_groza").querySelector(".l span"), dk = GROZADESC[fms ? "fms" : S.ST_AVIONICS === 5 ? "kontur" : "kln"];
+        const d = expOn() ? dk : dk.replace(", as in the KONTUR layout", "");
+        if (sp && sp.textContent !== d) sp.textContent = d; }
+    }
     {
-      const kln = S.ST_AVIONICS === 0, g = S.ST_GROZA || 0, st = Math.floor(g / 10000), sec = Math.max(0, g % 10000);
+      const kln = S.ST_RADAR_EFF ? S.ST_RADAR_EFF !== 3 : S.ST_AVIONICS === 0 || S.ST_AVIONICS === 5, g = S.ST_GROZA || 0, st = Math.floor(g / 10000), sec = Math.max(0, g % 10000);
       const mmss = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
       $("groza_warm").classList.toggle("hidden", !kln);
       const T = ["Off (warm-up " + mmss + ")", "No power", "Warming up: " + mmss + " left", "Waiting for READY mode (" + mmss + ")", "Ready"];

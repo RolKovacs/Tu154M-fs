@@ -57,7 +57,7 @@ static void gauges() {
 static void lamps() {
   const double bus_L = get(D_elec_bus27_volt_left), bus_R = get(D_elec_bus27_volt_right);
   const double test_btn = get(D_buttons_lamp_test_apu) * fmax2((bus_R - 10) / 18.5, 0);
-  const double day_night = 1 - get(D_lights_day_night_set) * 0.25;
+  const double day_night = 1 - get(D_lights_day_night_set) * kLampNightDim;
   const double lamps_brt = fmax2((fmax2(bus_L, bus_R) - 10) / 18.5, 0) * day_night;
 
   const double rpm = get(D_eng_apu_n1);

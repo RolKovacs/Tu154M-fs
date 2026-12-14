@@ -80,9 +80,12 @@ struct Provider {
 };
 void set_provider(const Provider *p);
 void want_fix(const char *id, const char *region  );
+bool fix_searching(const char *id);
+void fix_search_done(const char *id);
 void want_airway(const char *name, const char *id, const char *region);
 void add_awy_seg(const AwySeg &s, const char *name);
 void add_hold(const Hold &h);
+void add_proc_fix(const char *id, const char *region, double lat, double lon);
 void awy_busy(int delta);
 int awy_version();
 

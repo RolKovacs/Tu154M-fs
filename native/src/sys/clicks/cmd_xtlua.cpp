@@ -228,9 +228,26 @@ static void vbe_p(const VbeSide &s, double dir, Phase phase, double duration, bo
     set(*s.p_rot, 0);
   }
 }
+static int vbe_h_accel(const VbeSide &s, double dir) {
+  struct Acc { const VbeSide *s; double t, dir; int streak; };
+  static Acc A[2] = {{&VL, -1e9, 0, 0}, {&VR, -1e9, 0, 0}};
+  Acc &a = A[&s == &VR ? 1 : 0];
+  const double t = run_time();
+  a.streak = (t - a.t < 0.3 && a.dir == dir) ? a.streak + 1 : 0;
+  a.t = t; a.dir = dir;
+  return a.streak < 4 ? 1 : a.streak < 10 ? 2 : a.streak < 20 ? 5 : 10;
+}
 static void vbe_h(const VbeSide &s, double dir, Phase phase, double duration) {
   if (phase == 0) {
-    if (get(*s.bus) > 0 && get(*s.on) > 0) set(*s.fl, get(*s.fl) + dir * (get(*s.mode) == 1 ? 30.48 : 100));
+    const int mult = vbe_h_accel(s, dir);
+    if (get(*s.bus) > 0 && get(*s.on) > 0) {
+      if (mult == 1) set(*s.fl, get(*s.fl) + dir * (get(*s.mode) == 1 ? 30.48 : 100));
+      else {
+        const double unit = get(*s.mode) == 1 ? 0.3048 : 1.0, step = 100.0 * mult, v = get(*s.fl) / unit;
+        const double n = dir > 0 ? floor(v / step + 1e-6) * step + step : ceil(v / step - 1e-6) * step - step;
+        set(*s.fl, n * unit);
+      }
+    }
     set(*s.h_rot, 25 * dir);
   }
   if (phase == 1 && duration > 0.7) {

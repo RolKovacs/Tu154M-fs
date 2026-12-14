@@ -1,5 +1,6 @@
 #include "xt.h"
 #include "../clicks/clicks_state.h"
+#include "../efb/efb.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -8,7 +9,7 @@ namespace t154 {
 namespace xt {
 namespace {
 
-double tcas_test_start, mode_prev, vfr_timeout, vfr_sqwk_set, fl_mode_timeout, aircraft_loaded;
+double tcas_mode_written = -99, tcas_test_start, mode_prev, vfr_timeout, vfr_sqwk_set, fl_mode_timeout, aircraft_loaded;
 const char *const CHAR_ARR[] = {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S",
                                 "T", "U", "V", "W", "X", "Y", "Z", " ", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "("};
 
@@ -81,8 +82,13 @@ void tcas() {
     xs(D_tcas_level_mode, 0);
     xs(D_tcas_range_set, 3);
   }
+  {
+    const double tm = xg(D_switchers_tcas_tcas_mode);
+    if (tcas_mode_written > -98 && tm != tcas_mode_written && tm >= -1 && xg(D_simc_tcas2000_tcas_pwr) >= 1) xs(D_simc_tcas2000_mode, tm < 3 ? tm : tm + 1);
+  }
   double mode = xg(D_simc_tcas2000_mode);
-  xs(D_switchers_tcas_tcas_mode, mode < 3 ? mode : mode - 1);
+  tcas_mode_written = mode < 3 ? mode : mode - 1;
+  xs(D_switchers_tcas_tcas_mode, tcas_mode_written);
 
   const double ping = std::fabs(sim("sim/graphics/animation/ping_pong_2"));
   const bool blink = ping > 0.5;
@@ -102,8 +108,18 @@ void tcas() {
     const double disp = xg(D_tcas_screen_mode);
     if (disp < 100) {
       { std::string fid; for (int k = 0; k < 7; k++) if (!ch(xg(FLT[k]), fid)) return; }
-      if (disp > -1) {
-        xs(D_simc_tcas2000_code, T.sqwk_1000 * 1000 + T.sqwk_0100 * 100 + T.sqwk_0010 * 10 + T.sqwk_0001);
+      double hw = 0;
+      const bool ce_owns = efb::panel_layout() == 2;
+      if (ce_owns) { const double sc = sim("sim/cockpit2/radios/actuators/transponder_code"); if (sc >= 0 && sc <= 7777) hw = sc; }
+      if (disp > -1 && (ce_owns || xpdr_outside(&hw))) {
+        T.sqwk_1000 = std::floor(hw * 0.001);
+        T.sqwk_0100 = std::floor(hw * 0.01) - T.sqwk_1000 * 10;
+        T.sqwk_0010 = std::floor(hw * 0.1) - T.sqwk_1000 * 100 - T.sqwk_0100 * 10;
+        T.sqwk_0001 = hw - T.sqwk_1000 * 1000 - T.sqwk_0100 * 100 - T.sqwk_0010 * 10;
+        T.unit_sel = 0;
+      }
+      if (disp > -1 && !ce_owns) {
+        xs(D_simc_tcas2000_code,T.sqwk_1000 * 1000 + T.sqwk_0100 * 100 + T.sqwk_0010 * 10 + T.sqwk_0001);
         sim_set("sim/cockpit2/radios/actuators/transponder_code", xg(D_simc_tcas2000_code));
       }
       mode = xg(D_simc_tcas2000_mode);
@@ -219,6 +235,7 @@ void after() {
   }
 }
 void chunk() {
+  tcas_mode_written = -99;
   tcas_test_start = mode_prev = vfr_timeout = vfr_sqwk_set = fl_mode_timeout = aircraft_loaded = 0;
   d_master = xd("tu154b2/crew/ismaster");
 }

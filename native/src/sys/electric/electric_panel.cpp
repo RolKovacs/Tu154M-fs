@@ -211,7 +211,7 @@ static void caps_check() {
 static double gen_on[3];
 static void lamps() {
   const double v27L = get(D_elec_bus27_volt_left), v27R = get(D_elec_bus27_volt_right);
-  const double lamps_brt = std::fmax((std::fmax(v27R, v27L) - 10) / 18.5, 0.0);
+  const double lamps_brt = std::fmax((std::fmax(v27R, v27L) - 10) / 18.5, 0.0) * (1 - get(D_lights_day_night_set) * kLampNightDim);
   const double test_btn = get(D_buttons_lamp_test_apu) * std::fmax(v27R - 10 / 18.5, 0.0);
 
   const double gpu_brt = std::fmax(get(D_elec_gpu_work) * lamps_brt, test_btn);

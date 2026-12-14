@@ -40,7 +40,11 @@ const char *section_name(int n, int l) { return n >= 1 && n <= NSEC ? NAMES[n][l
 const char *side_name(int s, int l) { return SIDES[s ? 1 : 0][li(l)]; }
 const char *app_title(int l) { return TITLE[li(l)]; }
 }
-const char *tx_extra(int t, int l) { return t == TX_X_CHECKLIST ? chk::app_title(l) : ""; }
+const char *tx_extra(int t, int l) {
+  static const char *const NVU[3] = {"\xD0\x9D\xD0\x92\xD0\xA3", "NVU calculator", "Kalkulator NVU"};
+  if (t == TX_X_NVU) return NVU[l < 0 || l > 2 ? 1 : l];
+  return t == TX_X_CHECKLIST ? chk::app_title(l) : "";
+}
 namespace chk {
 
 static D fid(int row) {

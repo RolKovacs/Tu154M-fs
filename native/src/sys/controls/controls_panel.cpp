@@ -40,7 +40,7 @@ static void lamps() {
   const bool master = get(D_tu154b2_crew_ismaster) != 1;
   const double test_btn = get(D_buttons_lamp_test_front) * maxd((get(D_elec_bus27_volt_right) - 10) / 18.5, 0);
   const double test_btn_eng = get(D_buttons_lamp_test_upper_gear) * maxd((get(D_elec_bus27_volt_right) - 10) / 18.5, 0);
-  const double lamps_brt = maxd((maxd(get(D_elec_bus27_volt_left), get(D_elec_bus27_volt_right)) - 10) / 18.5, 0);
+  const double lamps_brt = maxd((maxd(get(D_elec_bus27_volt_left), get(D_elec_bus27_volt_right)) - 10) / 18.5, 0) * (1 - get(D_lights_day_night_set) * kLampNightDim);
 
   const double stab_pos_now = sim(STAB);
   if (std::fabs(stab_pos_now - stab_pos_last) > 0.01 * passed) {

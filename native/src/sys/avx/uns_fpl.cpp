@@ -215,7 +215,7 @@ bool make_wpt_from_entry(const char *src, const Wpt *ref, Wpt *out, Wpt *cands, 
   }
   if (std::strlen(s) > 7) { *err = "INVALID ENTRY"; return false; }
   static Wpt list[32]; int nl = 0;
-  if (!find_wpt(s, &rlat, &rlon, nullptr, out, list, &nl, 32)) { *err = "NOT IN DATA BASE"; return false; }
+  if (!find_wpt(s, &rlat, &rlon, nullptr, out, list, &nl, 32)) { *err = navdb::fix_searching(s) ? "SEARCHING - TRY AGAIN" : "NOT IN DATA BASE"; return false; }
   if (nl > 1 && cands && ncands) { for (int i = 0; i < nl && i < 32; i++) cands[i] = list[i]; *ncands = nl; }
   return true;
 }

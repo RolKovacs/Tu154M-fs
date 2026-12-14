@@ -51,7 +51,6 @@
     <button data-tab="set"><i><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i><span>Settings</span></button>
     <button data-tab="info"><i><svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 11v6M12 7.5v.5"/></svg></i><span>Info</span></button>
   </nav>
-  <button class="t-close" id="t_close" title="Close the menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <button class="hdr-tog" id="hdr_tog" title="Hide / show the menu header"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
   <main class="t-body">
     <div id="offline" class="t-offline hidden">The Tu-154M module is not running. Load the Tu-154M to use this menu.</div>
@@ -161,15 +160,19 @@
     </section>
 
     <section class="page" id="p_ck">
-      <div class="grid2">
-        <div class="card">
-          <div class="card-h"><h3>Cockpit look</h3><span class="pill" id="look_now">-</span></div>
-          <div class="looks ro" id="looks">
-            <div class="lk" data-look="0"><div class="sw green"></div><b>Standard</b><span>green panels, Russian labels</span></div>
-            <div class="lk" data-look="1"><div class="sw beige"></div><b>PL beige</b><span>Polish Tu-154M, Polish labels</span></div>
-          </div>
-          <div class="hint note">The cockpit colour follows the livery. For the beige cockpit choose the <b>[PL cockpit]</b> livery in the MSFS livery menu.</div>
+      <div class="card">
+        <div class="card-h"><h3>Panels</h3></div>
+        <div class="looks av pics" id="avionics">
+          <button data-av="4"><div class="pic" style="background-image:url('T154M_av_uns.png')"></div><b>FMS + KAV-485</b><span>Two FMS units, MFD-640 display, KAV-485.</span></button>
+          <button data-av="0"><div class="pic" style="background-image:url('T154M_av_kln.png')"></div><b>KLN 90B + GROZA</b><span>KLN 90B GPS, GROZA weather radar.</span></button>
+          <button data-av="5"><div class="pic" style="background-image:url('T154M_av_ce.png')"></div><b>KLN 90B + GROZA + KONTUR</b><span>Other centre panel: flat GROZA, KONTUR display, KLN 90B below it.</span></button>
         </div>
+        <div class="card-h sub opts-h"><h4>ADDITIONAL PANEL OPTIONS</h4></div>
+        <div id="panelopts" class="toggles"></div>
+        <div class="groza-warm hidden" id="groza_warm"><span>GROZA warm-up</span><b id="groza_warm_v">-</b></div>
+        <div class="hint note" id="groza_warm_h">The choice is saved and used on the next flight too.</div>
+      </div>
+      <div class="grid2">
         <div class="card">
           <div class="card-h"><h3>Flight card</h3></div>
           <div class="row"><label>Flight number</label><div class="inp"><input id="fltno" maxlength="4" placeholder="2CH" spellcheck="false"/></div><button class="btn" id="fltno_set">Set</button></div>
@@ -184,15 +187,6 @@
       <div class="grid2">
         <div class="card"><div class="card-h"><h3>EFB / laptop</h3></div><div id="efbopts" class="toggles"></div></div>
         <div class="card"><div class="card-h"><h3>Lights &amp; crew</h3></div><div id="ckopts" class="toggles"></div></div>
-      </div>
-      <div class="card">
-        <div class="card-h"><h3>Avionics</h3></div>
-        <div class="looks av" id="avionics">
-          <button data-av="4"><b>FMS + KAV-485</b><span>Two FMS units, MFD-640 display, KAV-485.</span></button>
-          <button data-av="0"><b>KLN 90B + GROZA</b><span>KLN 90B GPS, GROZA weather radar.</span></button>
-        </div>
-        <div class="groza-warm hidden" id="groza_warm"><span>GROZA warm-up</span><b id="groza_warm_v">-</b></div>
-        <div class="hint note" id="groza_warm_h">The choice is saved and used on the next flight too.</div>
       </div>
       <div class="card">
         <div class="card-h"><h3>SRPBZ (TAWS) warnings</h3></div>

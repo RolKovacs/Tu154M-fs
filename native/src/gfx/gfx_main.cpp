@@ -36,6 +36,7 @@ static DevRect kRects[] = {
   {"tu154b2/dme_display_r", PANEL, 3588, 2484, 430, 140, nullptr},
   {"tu154b2/vhf2_display", PANEL, 3088, 2338, 440, 130, nullptr},
   {"tu154b2/efb_paper", PANEL, 3080, 1700, 1008, 604.8f, nullptr},
+  {"SRPBZ_CE", PANEL, 3088, 20, 1000, 770, nullptr},
   {"tu154b2/efb_land", EFB, 0, 512, 1536, 1024, nullptr},
   {"tu154b2/efb_port", EFB, 0, 0, 1024, 1536, nullptr},
 };

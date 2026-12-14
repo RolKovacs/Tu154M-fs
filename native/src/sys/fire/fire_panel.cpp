@@ -18,7 +18,7 @@ static void update() {
   const double b27L = get(D_elec_bus27_volt_left), b27R = get(D_elec_bus27_volt_right);
   const double test_btn = get(D_buttons_lamp_test_fire_panel) * mx((b27R - 10) / 18.5, 0) * power_sw;
   const double test_btn_frnt = test_btn;
-  const double day_night = 1 - get(D_lights_day_night_set) * 0.25;
+  const double day_night = 1 - get(D_lights_day_night_set) * kLampNightDim;
   const double lamps_brt = mx((mx(b27L, b27R) - 10) / 18.5, 0);
   const double bag1 = get(D_fire_fire_bag1), bag2 = get(D_fire_fire_bag2);
   const double k = power_sw * lamps_brt * day_night;

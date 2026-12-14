@@ -24,7 +24,9 @@ const App APPS[NAPP + 1] = {
   {"kneeboard", IC_kneeboard, TX_app_kneeboard, 640, 560, false},
   {"study", IC_thispc, TX_app_study, 760, 520, false},
   {"charts", IC_charts, TX_app_charts, 760, 560, !T154_HAS_CHARTS},
+  {"nvu", IC_X_NVU, TX_X_NVU, 760, 560, false},
 };
+static_assert(NAPP == efb::NWIN, "one window dataref slot per app");
 static int napp_shown() { int n = 0; for (int i = 1; i <= NAPP; i++) if (!APPS[i].hidden) n++; return n; }
 
 #define ST(i) W_ST[(i) - 1]
@@ -41,7 +43,7 @@ static void win_rect_px(int i, float &x, float &y, float &w, float &h) {
   float W = G.W, H = desk_h();
   if (WM(i) == 1 || G.W < G.H) { x = 0; y = 0; w = W; h = H; return; }
   float rx = WR(i, 0), ry = WR(i, 1), rw = WR(i, 2), rh = WR(i, 3);
-  if (rw <= 0.05f || rh <= 0.05f) { rx = 0.08f + 0.03f * i; ry = 0.04f + 0.03f * i; rw = 0.62f; rh = 0.78f; }
+  if (rw <= 0.05f || rh <= 0.05f) { int k = i <= 12 ? i : i - 10; rx = 0.08f + 0.03f * k; ry = 0.04f + 0.03f * k; rw = 0.62f; rh = 0.78f; }
   const App &a = APPS[i];
   float pw = fmaxf(a.minw, rw * W), ph = fmaxf(a.minh, rh * H);
   pw = fminf(pw, W); ph = fminf(ph, H);
@@ -346,25 +348,30 @@ static void draw_start() {
   for (int i = 1; i <= NAPP; i++) if (!APPS[i].hidden) sorted[n++] = i;
   for (int a = 1; a < n; a++) { int v = sorted[a], b = a - 1; while (b >= 0 && strcmp(L((Tx)APPS[sorted[b]].title), L((Tx)APPS[v].title)) > 0) { sorted[b + 1] = sorted[b]; b--; } sorted[b + 1] = v; }
   float lw = portrait ? w - 70 : 300;
-  char last[8] = "";
+  char lets[NAPP][8]; int nh = 0;
+  for (int k = 0; k < n; k++) {
+    const char *t = L((Tx)APPS[sorted[k]].title);
+    int ln = 1; unsigned char c0 = (unsigned char)t[0];
+    if (c0 >= 0xC0) { ln = c0 >= 0xF0 ? 4 : c0 >= 0xE0 ? 3 : 2; }
+    memcpy(lets[k], t, ln); lets[k][ln] = 0;
+    if (ln == 1 && lets[k][0] >= 'a' && lets[k][0] <= 'z') lets[k][0] -= 32;
+    if (k == 0 || strcmp(lets[k], lets[k - 1])) nh++;
+  }
+  float sq = fminf(1.f, (y + h - 8 - ly) / (nh * 36.f + n * 50.f));
+  float hs = 36 * sq, is = 50 * sq, ics = fminf(36, is - 4);
   for (int k = 0; k < n; k++) {
     int i = sorted[k];
     const char *t = L((Tx)APPS[i].title);
-    char letter[8] = ""; int ln = 1;
-    unsigned char c0 = (unsigned char)t[0];
-    if (c0 >= 0xC0) { ln = c0 >= 0xF0 ? 4 : c0 >= 0xE0 ? 3 : 2; }
-    memcpy(letter, t, ln); letter[ln] = 0;
-    if (ln == 1 && letter[0] >= 'a' && letter[0] <= 'z') letter[0] -= 32;
-    if (strcmp(letter, last)) { snprintf(last, sizeof last, "%s", letter); text(lx + 16, ly + 18, last, 18, false, TL, C.white); ly += 36; }
-    icon(APPS[i].icon, lx + 8, ly + 6, 36);
-    text(lx + 56, ly + 24, fit(t, 19, false, lw - 64), 19, false, TL, C.white);
-    hit(lx, ly, lw, 48, [](const Hit &h, float, float) { win_open(h.a); }, i);
-    ly += 50;
+    if (k == 0 || strcmp(lets[k], lets[k - 1])) { text(lx + 16, ly + hs / 2, lets[k], 18, false, TL, C.white); ly += hs; }
+    icon(APPS[i].icon, lx + 8 + (36 - ics) / 2, ly + is / 2 - ics / 2 - 1, ics);
+    text(lx + 56, ly + is / 2 - 1, fit(t, 19, false, lw - 64), 19, false, TL, C.white);
+    hit(lx, ly, lw, is - 2, [](const Hit &h, float, float) { win_open(h.a); }, i);
+    ly += is;
   }
   if (!portrait) {
     float tx0 = x + 64 + lw + 14, ty0 = y + 18;
     text(tx0 + 4, ty0 + 14, L(TX_start_tiles), 18, true, TL, C.white);
-    static const int TILES[] = {12, 2, 3, 4, 5, 7, 10, 9, 6, 1, 8};
+    static const int TILES[] = {12, 2, 3, 13, 4, 5, 7, 10, 9, 6, 1, 8};
     float ts = 160, gap = 8;
     int k = 0;
     for (int i : TILES) {
@@ -504,7 +511,7 @@ static void draw_sound() {
 static void draw_lang() {
   hit(0, 0, G.W, desk_h(), [](const Hit &, float, float) { SH.lang_fly = false; }).nosound = true;
   static const char *names[3] = {"\xD0\xA0\xD1\x83\xD1\x81\xD1\x81\xD0\xBA\xD0\xB8\xD0\xB9", "English", "Polski"};
-  const float rowh = fmaxf(30, fminf(46, (desk_h() - 272) / 10));   // 12/12: 10 rows with the GPWS voice block
+  const float rowh = fmaxf(30, fminf(46, (desk_h() - 272) / 10));
   float w = fminf(400, G.W - 20), h = 50 + 34 + 3 * rowh + 14 + 34 + 4 * rowh + 14 + 34 + 3 * rowh + 8 + 52;
   float x = G.W - w - 10, y = fmaxf(8, desk_h() - h - 8);
   shadow(x, y, w, h, 0, 2);
@@ -530,7 +537,6 @@ static void draw_lang() {
   const int vl = voice_lang();
   for (int k = 0; k < 4; k++, yy += rowh)
     row(yy, k == 0 ? L(TX_st_voice_auto) : names[k - 1], vl == k, [](const Hit &h, float, float) { set_voice_lang(h.a); dirty(); }, k);
-  // 12/12 user: GPWS voice language
   {
     const int ul = lang() < 0 || lang() > 2 ? 1 : lang();
     static const char *GT[3] = {"\xD0\x93\xD0\xBE\xD0\xBB\xD0\xBE\xD1\x81 GPWS", "GPWS voice", "G\xC5\x82os GPWS"};

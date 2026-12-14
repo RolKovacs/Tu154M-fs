@@ -170,3 +170,4 @@ for (const d of [path.join(DST, "effects"), path.join(OUT, "PackageSources", "ef
   require("child_process").execFileSync(process.execPath, [path.join(__dirname, "fx2020.js"), d], { stdio: "inherit" });
 console.log(`project2020: ${pointsFixed} contact / interactive points converted, ${liveries.length} liveries (${liveries.join(', ')}), aircraft.cfg ${cfg.length} bytes`);
 require("child_process").execFileSync(process.execPath, [path.join(__dirname, "add_crew_2020.js"), DST], { stdio: "inherit" });
+require("child_process").execFileSync(process.execPath, [path.join(__dirname, "fix_modern_im.js"), path.join(DST, "model", "TU154M_2024_interior.xml")], { stdio: "inherit" });

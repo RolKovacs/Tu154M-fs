@@ -13,21 +13,26 @@ namespace clicks { void efb_set_pref_tablet(int t); }
 namespace efb {
 
 static D dr_shown, dr_power, dr_locked, dr_orient, dr_lang, dr_wp, dr_accent, dr_dark, dr_brt, dr_bauto, dr_start, dr_sbseq;
-static D dr_ws[12], dr_wz[12], dr_wm[12], dr_wt[12], dr_wr[48];
+static D dr_ws[NWIN], dr_wz[NWIN], dr_wm[NWIN], dr_wt[NWIN], dr_wr[4 * NWIN];
 static D dr_gpws;
 static D dr_fltno, dr_fltid, dr_popup, dr_rot, dr_led, dr_avt3d, d_bus27, d_bus36, dr_voice, dr_vgain, ipad_en, d_ltime, d_ldate;
 static char sb_id_buf[64] = "";
 
-int W_ST[12], W_Z[12], W_MAX[12], W_TAB[12];
-float W_R[48];
+int W_ST[NWIN], W_Z[NWIN], W_MAX[NWIN], W_TAB[NWIN];
+float W_R[4 * NWIN];
 
 struct Pref {
   int lang = 1; char wallpaper[64] = "wp6_solid.png"; int accent = 1, dark = 0, voice = 0, brt_auto = 0;
   double callout = 1.0, brightness = 0.85, volume = 0.6, eng_vol = 1.0, env_vol = 1.0, alt_scatter = 0.5; int orient = 0; char simbrief[64] = ""; int loadscreen = 1;
   char fltno[8] = ""; int tablet = 1; int autologin = 0;
   int cabin = 1;
+  int gpws = 0;
+  int vbe_type = 0;
+  int vsi_type = 0;
+  int experimental = 0;
+  int panel_ce = 0;
+  int groza_type = 0, xpdr_type = 0;
   int nvu_ovhd = 0;
-  int gpws = 0;   // 12/12 user: GPWS (SRPBZ) voice 0 = as the crew voices (Russian crew -> Russian, English / Polish -> English), 1 Russian, 2 English
 };
 static Pref P;
 static double pref_dirty_t = -1;
@@ -70,6 +75,12 @@ static void load_prefs() {
     else if (!strcmp(k, "autologin")) P.autologin = atoi(v);
     else if (!strcmp(k, "cabin_v30")) P.cabin = atoi(v) != 0;
     else if (!strcmp(k, "nvu_ovhd2")) P.nvu_ovhd = atoi(v) != 0;
+    else if (!strcmp(k, "panel_ce")) P.panel_ce = atoi(v) != 0;
+    else if (!strcmp(k, "experimental")) P.experimental = atoi(v) != 0;
+    else if (!strcmp(k, "groza_type")) { const int t = atoi(v); P.groza_type = t < 0 || t > 3 ? 0 : t; }
+    else if (!strcmp(k, "xpdr_type")) P.xpdr_type = 0;
+    else if (!strcmp(k, "vbe_type")) { const int t = atoi(v); P.vbe_type = t < 0 ? 0 : t > 3 ? 3 : t; }
+    else if (!strcmp(k, "vsi_type")) { const int t = atoi(v); P.vsi_type = t < 0 ? 0 : t > 2 ? 2 : t; }
     else if (!strcmp(k, "co_off")) snd::callouts::load(v);
   }
   fclose(f);
@@ -82,6 +93,10 @@ static void save_prefs() {
           P.lang, P.wallpaper, P.accent, P.dark, P.voice, P.brt_auto, P.callout, P.brightness, P.volume, P.orient, P.simbrief,
           P.loadscreen, P.fltno, P.tablet, P.autologin, P.cabin, P.eng_vol, P.env_vol, P.alt_scatter);
   fprintf(f, "nvu_ovhd2=%d\n", P.nvu_ovhd);
+  fprintf(f, "panel_ce=%d\n", P.panel_ce);
+  fprintf(f, "experimental=%d\n", P.experimental);
+  fprintf(f, "groza_type=%d\n", P.groza_type);
+  fprintf(f, "vbe_type=%d\nvsi_type=%d\n", P.vbe_type, P.vsi_type);
   fprintf(f, "gpws=%d\n", P.gpws);
   fprintf(f, "co_off=%s\n", snd::callouts::save());
   fclose(f);
@@ -165,6 +180,36 @@ void set_cabin_shown(bool on) { prefv(P.cabin, on ? 1 : 0); set(D_cabin_hidden, 
 static int lv_nvu_ovhd = -1;
 bool nvu_ovhd_shown() { return P.nvu_ovhd != 0; }
 void set_nvu_ovhd_shown(bool on) { prefv(P.nvu_ovhd, on ? 1 : 0); dirty(); }
+static int lv_groza_type = -1, lv_xpdr_type = -1;
+int groza_type() { return P.groza_type; }
+int xpdr_type() { return P.xpdr_type; }
+void set_groza_type(int v) { if (v < 0 || v > 3) return; prefv(P.groza_type, v); dirty(); }
+int radar_eff() {
+  if (P.groza_type >= 1 && P.groza_type <= 3) return P.groza_type;
+  const int pl = panel_layout();
+  return pl == 0 ? RADAR_WXR : pl == 2 ? RADAR_GROZA_M : RADAR_GROZA;
+}
+void set_xpdr_type(int) {}
+static int lv_panel_ce = -1;
+static int lv_vbe_type = -1, lv_vsi_type = -1, d_vbe_type = -1, d_vsi_type = -1;
+int vbe_type() { return P.vbe_type; }
+int vsi_type() { return P.vsi_type; }
+void set_vbe_type(int v) { if (v < 0 || v > 3) return; prefv(P.vbe_type, v); dirty(); }
+void set_vsi_type(int v) { if (v < 0 || v > 2) return; prefv(P.vsi_type, v); dirty(); }
+static D show_gns_dr() { static D d = dr("tu154b2/custom/anim/show_gns"); return d; }
+int panel_layout() { const int g = (int)get(show_gns_dr()); return g == 4 ? 0 : P.panel_ce ? 2 : 1; }
+void set_panel_layout(int v) {
+  if (v < 0 || v > 2) return;
+  if (v == 2 && !P.experimental) return;
+  set(show_gns_dr(), v == 0 ? 4 : 0);
+  if (v == 0) set(dr("tu154b2/custom/uns/model3d"), 0);
+  prefv(P.panel_ce, v == 2 ? 1 : 0);
+  dirty();
+}
+static int lv_experimental = -1;
+bool experimental() { return P.experimental != 0; }
+static void experimental_guard() { if (!P.experimental && P.panel_ce) { P.panel_ce = 0; pref_changed(); dirty(); } }
+void set_experimental(bool on) { prefv(P.experimental, on ? 1 : 0); experimental_guard(); dirty(); }
 int accent() { return (int)get(dr_accent); }
 void set_accent(int k) { set(dr_accent, k); prefv(P.accent, k); }
 bool dark() { return get(dr_dark) == 1; }
@@ -182,16 +227,16 @@ void set_start_menu(int v) { if (get(dr_start) != v) { set(dr_start, v); dirty()
 bool screen_visible() { return get(dr_shown) == 1 || get(dr_popup) == 1; }
 
 void push_windows(bool rect_only) {
-  if (!rect_only) for (int i = 0; i < 12; i++) { set(dr_ws[i], W_ST[i]); set(dr_wz[i], W_Z[i]); set(dr_wm[i], W_MAX[i]); }
-  for (int i = 0; i < 48; i++) set(dr_wr[i], W_R[i]);
+  if (!rect_only) for (int i = 0; i < NWIN; i++) { set(dr_ws[i], W_ST[i]); set(dr_wz[i], W_Z[i]); set(dr_wm[i], W_MAX[i]); }
+  for (int i = 0; i < 4 * NWIN; i++) set(dr_wr[i], W_R[i]);
   dirty();
 }
 static void read_windows() {
-  for (int i = 0; i < 12; i++) { W_ST[i] = (int)get(dr_ws[i]); W_Z[i] = (int)get(dr_wz[i]); W_MAX[i] = (int)get(dr_wm[i]); W_TAB[i] = (int)get(dr_wt[i]); if (W_TAB[i] < 1) W_TAB[i] = 1; }
-  for (int i = 0; i < 48; i++) W_R[i] = (float)get(dr_wr[i]);
+  for (int i = 0; i < NWIN; i++) { W_ST[i] = (int)get(dr_ws[i]); W_Z[i] = (int)get(dr_wz[i]); W_MAX[i] = (int)get(dr_wm[i]); W_TAB[i] = (int)get(dr_wt[i]); if (W_TAB[i] < 1) W_TAB[i] = 1; }
+  for (int i = 0; i < 4 * NWIN; i++) W_R[i] = (float)get(dr_wr[i]);
 }
-void set_tab(int i, int k) { if (i >= 0 && i < 12) { W_TAB[i] = k; set(dr_wt[i], k); dirty(); } }
-int get_tab(int i) { return (i >= 0 && i < 12) ? (W_TAB[i] < 1 ? 1 : W_TAB[i]) : 1; }
+void set_tab(int i, int k) { if (i >= 0 && i < NWIN) { W_TAB[i] = k; set(dr_wt[i], k); dirty(); } }
+int get_tab(int i) { return (i >= 0 && i < NWIN) ? (W_TAB[i] < 1 ? 1 : W_TAB[i]) : 1; }
 
 struct Wp { const char *file, *title; };
 static const Wp WP[] = {
@@ -371,7 +416,6 @@ static void voice_apply() {
   if (eff == 0 && lang() == 2) eff = 3;
   if (eff != voice_written) {
     voice_written = eff; set(dr_voice, eff);
-    // GPWS voice for taws.cpp: 1 Russian, 2 English (no Polish GPWS recordings)
     set(dr_gpws, P.gpws == 1 ? 1 : P.gpws == 2 ? 2 : (eff == 2 || eff == 3) ? 2 : 1);
   }
 }
@@ -385,13 +429,13 @@ static void init() {
   dr_shown = e("shown"); dr_power = e("power"); dr_locked = e("locked"); dr_orient = e("orient"); dr_lang = e("lang");
   dr_wp = e("wallpaper"); dr_accent = e("accent"); dr_dark = e("dark"); dr_brt = e("brightness"); dr_bauto = e("brightness_auto");
   dr_start = e("start"); dr_sbseq = e("simbrief_seq");
-  for (int i = 0; i < 12; i++) {
+  for (int i = 0; i < NWIN; i++) {
     snprintf(b, sizeof b, "%swin_state[%d]", PF, i); dr_ws[i] = dr(b);
     snprintf(b, sizeof b, "%swin_z[%d]", PF, i); dr_wz[i] = dr(b);
     snprintf(b, sizeof b, "%swin_max[%d]", PF, i); dr_wm[i] = dr(b);
     snprintf(b, sizeof b, "%swin_tab[%d]", PF, i); dr_wt[i] = dr(b);
   }
-  for (int i = 0; i < 48; i++) { snprintf(b, sizeof b, "%swin_rect[%d]", PF, i); dr_wr[i] = dr(b); }
+  for (int i = 0; i < 4 * NWIN; i++) { snprintf(b, sizeof b, "%swin_rect[%d]", PF, i); dr_wr[i] = dr(b); }
   dr_fltno = dr("tu154b2/custom/card/flight_number"); dr_fltid = dr("tu154b2/custom/card/flight_id");
   set(dr("tu154b2/custom/efb_win/sp_flap_ld"), 45);
   dr_popup = e("popup"); dr_rot = e("rot_anim"); dr_led = e("power_led"); dr_avt3d = e("eftab_3d");
@@ -406,8 +450,9 @@ static void init() {
   for (int i = 0; i < 6; i++) { snprintf(b, sizeof b, "Custom Module/efb_win/sounds/%s.wav", SND_N[i]); s_snd[i] = snd::load(b); }
   time_t tn = time(nullptr); struct tm *lt = localtime(&tn); if (lt) gYear = lt->tm_year + 1900;
   set(dr_shown, 1); set(dr_power, 0); set(dr_locked, 1); set(dr_wp, 1); set(dr_start, 0);
-  for (int i = 0; i < 12; i++) { W_ST[i] = W_Z[i] = W_MAX[i] = 0; W_TAB[i] = 1; set(dr_wt[i], 1); }
+  for (int i = 0; i < NWIN; i++) { W_ST[i] = W_Z[i] = W_MAX[i] = 0; W_TAB[i] = 1; set(dr_wt[i], 1); }
   load_prefs();
+  if (!P.experimental) P.panel_ce = 0;
   mix_init(); dr_acft_vol = dr("tu154b2/custom/sounds_voulme");
   set(dr_lang, P.lang); set(dr_accent, P.accent); set(dr_dark, P.dark); set(dr_brt, P.brightness);
   set(dr_bauto, P.brt_auto == 1 ? 1 : 0); brt_eff = P.brightness; set(dr_orient, P.orient);
@@ -436,6 +481,20 @@ static void update() {
   { const double h = P.cabin ? 0 : 1; if (get(D_cabin_hidden) != h) set(D_cabin_hidden, h); }
   if (lv_nvu_ovhd < 0) lv_nvu_ovhd = lvar_id("T154_opt_nvu_ovhd_off");
   lvar_set(lv_nvu_ovhd, P.nvu_ovhd ? 0 : 1);
+  if (lv_groza_type < 0) { lv_groza_type = lvar_id("T154_opt_groza_type"); lv_xpdr_type = lvar_id("T154_opt_xpdr_type"); }
+  lvar_set(lv_groza_type, P.groza_type);
+  lvar_set(lv_xpdr_type, P.xpdr_type);
+  experimental_guard();
+  if (lv_experimental < 0) lv_experimental = lvar_id("T154_opt_experimental");
+  lvar_set(lv_experimental, P.experimental ? 1 : 0);
+  if (lv_panel_ce < 0) lv_panel_ce = lvar_id("T154_opt_panel_ce");
+  lvar_set(lv_panel_ce, P.panel_ce ? 1 : 0);
+  if (lv_vbe_type < 0) { lv_vbe_type = lvar_id("T154_opt_vbe_type"); lv_vsi_type = lvar_id("T154_opt_vsi_type");
+    d_vbe_type = dyn("tu154b2/custom/anim/vbe_type", 'f'); d_vsi_type = dyn("tu154b2/custom/anim/vsi_type", 'f'); }
+  lvar_set(lv_vbe_type, P.vbe_type);
+  lvar_set(lv_vsi_type, P.vsi_type);
+  set((D)d_vbe_type, P.vbe_type);
+  set((D)d_vsi_type, P.vsi_type);
   int o = (int)get(dr_orient);
   if (o != last_orient_pref) { if (last_orient_pref >= 0 && !schook::slave) prefv(P.orient, o); last_orient_pref = o; dirty(); }
   double r = get(dr_rot);

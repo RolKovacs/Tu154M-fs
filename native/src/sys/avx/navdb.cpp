@@ -48,7 +48,7 @@ static int bit_index(int t) { int i = 0; while (t > 1) { t >>= 1; i++; } return 
 static int gkey(double lat, double lon) { return (int)std::floor(lat) * 1000 + (int)std::floor(lon); }
 static uint32_t gbucket(int k) { return ((uint32_t)k * 2654435761u) >> 16; }
 
-static void add(const Rec &r, bool in_idx) {
+static void add(const Rec &r, bool in_idx, bool late = false) {
   int n = (int)R.size();
   R.push_back(r);
   idNext.push_back(-1); gNext.push_back(-1); fNext.push_back(-1);
@@ -61,6 +61,7 @@ static void add(const Rec &r, bool in_idx) {
   uint32_t g = gbucket(gkey(r.lat, r.lon));
   gNext[n] = gHead[g]; gHead[g] = n;
   if (r.freq != 0) { uint32_t f = (uint32_t)r.freq & (FB - 1); fNext[n] = fHead[f]; fHead[f] = n; }
+  if (late) return;
   int bi = bit_index(r.type);
   if (firstOf[bi] < 0) firstOf[bi] = n;
   lastOf[bi] = n;
@@ -447,11 +448,15 @@ static const Provider *PROV = nullptr;
 static std::unordered_map<std::string, char> wantFix, wantAwy;
 static std::unordered_map<std::string, char> segKey, holdKey;
 void set_provider(const Provider *p) { PROV = p; }
+static std::unordered_map<std::string, char> searching;
+bool fix_searching(const char *id) { return id && searching.count(id) > 0; }
+void fix_search_done(const char *id) { if (id) searching.erase(id); }
 void want_fix(const char *id, const char *region) {
   if (!PROV || !id || !id[0]) return;
   std::string k = std::string(id) + "|" + (region ? region : "");
   if (wantFix.count(k)) return;
   wantFix[k] = 1;
+  if (!(region && region[0])) { const Rec *r[1]; if (lookup(id, r, 1) == 0) searching[id] = 1; }
   PROV->fix_routes(id, region ? region : "");
 }
 void want_airway(const char *name, const char *id, const char *region) {
@@ -474,6 +479,19 @@ void add_awy_seg(const AwySeg &g, const char *name) {
   const char *pn = it->first.c_str();
   at_add(g.a, pn); at_add(g.b, pn);
   sAwyVer++;
+}
+void add_proc_fix(const char *id, const char *region, double lat, double lon) {
+  if (!id || !id[0] || idHead.empty()) return;
+  if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) || (lat == 0 && lon == 0)) return;
+  uint32_t b = fnvs(id) & (IDB - 1);
+  for (int i = idHead[b]; i >= 0; i = idNext[i])
+    if (strcmp(R[i].id, id) == 0 && std::fabs(R[i].lat - lat) < 0.02 && std::fabs(R[i].lon - lon) < 0.02) return;
+  Rec r{};
+  r.lat = lat; r.lon = lon;
+  snprintf(r.id, sizeof r.id, "%s", id);
+  snprintf(r.region, sizeof r.region, "%s", region ? region : "");
+  r.type = T_FIX; r.kind = K_FIX; r.name = "";
+  add(r, false, true);
 }
 void add_hold(const Hold &h) {
   char k[64]; snprintf(k, sizeof k, "%s|%s|%.0f|%c", h.id, h.region, h.inbd, h.turn);

@@ -53,6 +53,8 @@ void after() {
     xs(D_lights_check_alt_left, 1);
     xs(D_lights_check_alt_right, 1);
   }
+  static const D vbe_type = xd("tu154b2/custom/anim/vbe_type");
+  if (xg(vbe_type) == 3) return;
   if (b27l > 0 && onl > 0) {
     if (xg(D_simc_gauges_alt_vbe_left_h_push) > 0) xs(D_gauges_alt_vbe_flightlevel_left, 0);
     if (xg(D_simc_gauges_alt_vbe_left_p_push) > 0) xs(D_gauges_alt_vbe_press_left, 1013);

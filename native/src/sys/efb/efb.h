@@ -11,7 +11,7 @@ inline D dr(const char *name) { return (D)dyn(name, 'f'); }
 inline double gv(D id) { return get(id); }
 
 int lang();
-enum { TX_X_CHECKLIST = TX_COUNT };
+enum { TX_X_CHECKLIST = TX_COUNT, TX_X_NVU };
 const char *tx_extra(int t, int l);
 inline const char *L(Tx t) { int l = lang(); return (t >= 0 && t < TX_COUNT) ? kTx[t][l < 0 || l > 2 ? 1 : l] : tx_extra((int)t, l); }
 const char *L_day(int wd);
@@ -34,6 +34,8 @@ void lb_load_stations(double pax_frac, double cargo_frac);
 double lb_planned_pax();
 double lb_planned_tanks(double o[6]);
 bool ground_link_ext_power();
+bool gpu_connected();
+void gpu_connect(bool on);
 extern const char *const kZoneName[5];
 extern const int kZoneSeats[5];
 extern const char *const kZoneRef[5];
@@ -83,7 +85,7 @@ bool auto_login();
 void set_auto_login(bool on);
 int voice_lang();
 void set_voice_lang(int v);
-int gpws_lang();                 // GPWS voice: 0 as the crew voices, 1 Russian, 2 English
+int gpws_lang();
 void set_gpws_lang(int v);
 double callout_vol();
 void set_callout_vol(double v);
@@ -101,12 +103,27 @@ bool cabin_shown();
 void set_cabin_shown(bool on);
 bool nvu_ovhd_shown();
 void set_nvu_ovhd_shown(bool on);
+int groza_type();
+enum { RADAR_GROZA = 1, RADAR_GROZA_M = 2, RADAR_WXR = 3 };
+int radar_eff();
+int xpdr_type();
+void set_groza_type(int v);
+void set_xpdr_type(int v);
+int vbe_type();
+int vsi_type();
+void set_vbe_type(int v);
+void set_vsi_type(int v);
+int panel_layout();
+void set_panel_layout(int v);
+bool experimental();
+void set_experimental(bool on);
 double battery();
 bool charging();
 int start_menu();
 void set_start_menu(int v);
-extern int W_ST[12], W_Z[12], W_MAX[12], W_TAB[12];
-extern float W_R[48];
+enum { NWIN = 13 };
+extern int W_ST[NWIN], W_Z[NWIN], W_MAX[NWIN], W_TAB[NWIN];
+extern float W_R[4 * NWIN];
 void push_windows(bool rect_only = false);
 void set_tab(int i, int k);
 int get_tab(int i);

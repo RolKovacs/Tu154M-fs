@@ -200,7 +200,9 @@ void update() {
                   G(ute_mem[0]) + G(ute_mem[1]) + m_bshu_tet.sum() + m_bshu_gam.sum() + m_bns_tet.sum() + m_bns_gam.sum() +
                   stu_check + vu_check + G(D_failures_absu_damp_pitch_fail) + G(D_failures_absu_damp_roll_fail) +
                   G(D_failures_absu_damp_yaw_fail);
-    P(D_failures_absu_work_state, work == 0 ? 1 : 0);
+    const bool verticals = inst::mgv::ready() && inst::pkp::ready(0) && inst::pkp::ready(1);
+    const bool heading = G(D_tks_fail_left) == 0 && G(D_tks_fail_right) == 0;
+    P(D_failures_absu_work_state, work == 0 && verticals && heading ? 1 : 0);
     if (kolc > 0) {
       for (int i = 0; i < 3; i++) ra_gam[i] = G(f_ra_gam[i]);
       for (int i = 0; i < 3; i++) ra_tet[i] = G(f_ra_tet[i]);
