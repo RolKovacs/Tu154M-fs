@@ -57,6 +57,18 @@ bool msg_is_dl(const Msg &m) {
 }
 int msg_new_count() { int n = 0; for (int i = 0; i < CUR->nmsgs; i++) if (CUR->msgs[i].new_) n++; return n; }
 void flash(const char *text) { UI.err = text; UI.err_t = 3; dlog(1, "CDU: %s", text); }
+char g_srch_id[8] = "";
+void press(const char *key);
+void search_tick(double dt) {
+  if (!UI.srch) return;
+  UI.srch_t += dt;
+  const bool same = UI.page == UI.srch_page.c() && UI.sub == UI.srch_sub && UI.cur == UI.srch_cur.c() && std::strcmp(UI.buf.c(), UI.srch_buf.c()) == 0;
+  if (!same) { UI.srch = false; if (std::strcmp(UI.err.c(), "SEARCHING...") == 0) UI.err = ""; return; }
+  if (navdb::fix_searching(UI.srch_id) && UI.srch_t < 45) return;
+  UI.srch = false; UI.err = "";
+  if (navdb::fix_searching(UI.srch_id)) { flash("NOT IN DATA BASE"); UI.buf = ""; return; }
+  press("enter");
+}
 
 void goto_page(const char *name, int sub, bool keep) {
   const Page *p = page_find(name);
@@ -1166,9 +1178,17 @@ void press(const char *key) {
   if (streq(key, "enter")) {
     if (has_cur()) {
       if (p->field) {
-        Str<32> b = UI.buf; S16 cur_before = UI.cur;
+        Str<32> b = UI.buf; S16 cur_before = UI.cur, page_before = UI.page; const int sub_before = UI.sub;
         const char *err = nullptr;
+        g_srch_id[0] = 0;
         int res = p->field(cur_before.c(), FE_ENTER, b.c(), &err);
+        if (g_srch_id[0] && UI.page == page_before.c() && UI.sub == sub_before) {
+          UI.cur = cur_before; UI.buf = b; flash("SEARCHING..."); UI.err_t = 60;
+          UI.srch = true; UI.srch_page = page_before; UI.srch_sub = sub_before; UI.srch_cur = cur_before; UI.srch_buf = b; UI.srch_t = 0;
+          std::snprintf(UI.srch_id, sizeof UI.srch_id, "%s", g_srch_id);
+          dlog(1, "ENTER %s.%s: searching the simulator data base", page_before.c(), cur_before.c());
+          return;
+        }
         if (res == 0) { flash(err ? err : "INVALID ENTRY"); UI.buf = ""; }
         else if (res > 0) { if (UI.cur == cur_before) UI.cur = ""; UI.buf = ""; }
         if (res >= 0) dlog(1, "ENTER %s.%s '%s' -> %s", UI.page.c(), cur_before.c(), cur_before == "logon" ? "***" : b.c(), res ? "ok" : "false");

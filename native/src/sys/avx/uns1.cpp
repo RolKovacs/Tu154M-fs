@@ -1,6 +1,7 @@
 #include "uns_pg.h"
 #include "avx_screens.h"
 #include "../clicks/clicks_state.h"
+namespace t154 { namespace efb { const char *sb_id(); } }
 namespace t154 { namespace misc { namespace radio_msfs { double com_name_unit(int unit, double real_khz); double com_real(double name_khz); void com_tuned(int unit, double name_khz); } } }
 
 namespace t154 {
@@ -138,6 +139,7 @@ static void frame(double dt) {
   vnav_update(dt);
   perf_update(dt);
   if (f1) dl_update(dt);
+  search_tick(dt);
   if (!UI.err.empty()) { UI.err_t -= dt; if (UI.err_t <= 0) UI.err = ""; }
   bool mn = msg_new_count() > 0;
   set(CUR->u_msg, (mn && (!msg_flashing() || msg_blink_on())) ? 1 : 0);
@@ -195,6 +197,13 @@ static void init() {
   sw1002_register_a(); sw1002_register_b();
   mfd_init();
   g_view[0].clear(); g_view[1].clear();
+  on_command_name("tu154b2/custom/uns/simbrief_uplink", [](Phase ph, void *) {
+    if (ph != BEGIN) return;
+    FmsWith w(1);
+    const char *id = efb::sb_id();
+    if (id && id[0] && !streq(id, SETTINGS.simbrief_id.c())) { SETTINGS.simbrief_id = id; save_request(); }
+    sb_fetch();
+  });
 }
 static void update() {
   double dt = get(D_time_frame_time);

@@ -2,6 +2,7 @@
 #include "uns_ctx.h"
 #include <cstdlib>
 
+namespace t154 { namespace efb { const char *sb_id(); } }
 namespace t154 {
 namespace avx {
 namespace uns {
@@ -418,6 +419,7 @@ static void sb_reply(bool ok, const char *c, unsigned len, const char *e, void *
 }
 bool sb_fetch() {
   char id[40]; trim(SETTINGS.simbrief_id.c(), id, sizeof id);
+  if (!id[0]) trim(efb::sb_id(), id, sizeof id);
   if (!id[0]) { flash("NO SIMBRIEF ID"); return false; }
   if (SB.busy) { flash("REQUEST IN PROGRESS"); return false; }
   bool digits = true; for (int i = 0; id[i]; i++) if (id[i] < '0' || id[i] > '9') digits = false;

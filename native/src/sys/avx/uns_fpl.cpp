@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "uns.h"
 #include "uns_ctx.h"
 
@@ -215,7 +216,10 @@ bool make_wpt_from_entry(const char *src, const Wpt *ref, Wpt *out, Wpt *cands, 
   }
   if (std::strlen(s) > 7) { *err = "INVALID ENTRY"; return false; }
   static Wpt list[32]; int nl = 0;
-  if (!find_wpt(s, &rlat, &rlon, nullptr, out, list, &nl, 32)) { *err = navdb::fix_searching(s) ? "SEARCHING - TRY AGAIN" : "NOT IN DATA BASE"; return false; }
+  if (!find_wpt(s, &rlat, &rlon, nullptr, out, list, &nl, 32)) {
+    if (navdb::fix_searching(s)) { std::snprintf(g_srch_id, sizeof g_srch_id, "%s", s); *err = "SEARCHING..."; } else *err = "NOT IN DATA BASE";
+    return false;
+  }
   if (nl > 1 && cands && ncands) { for (int i = 0; i < nl && i < 32; i++) cands[i] = list[i]; *ncands = nl; }
   return true;
 }
@@ -599,23 +603,32 @@ void save_tick(double dt) {
 unsigned save_layout_sig() {
   return (unsigned)(sizeof(Item) * 131 + sizeof(Wpt) * 17 + sizeof(Settings) * 7 + sizeof(Fueld) * 3 + sizeof(Route) + sizeof(PltDb) * 5) ^ 0x554e53u;
 }
-static char save_buf[1 << 20];
-static int save_len = 0;
+static char *save_buf = nullptr;
+static size_t save_cap = 0, save_len = 0;
+static void save_reserve(size_t need) {
+  if (need <= save_cap) return;
+  char *nb = (char *)std::realloc(save_buf, need);
+  if (nb) { save_buf = nb; save_cap = need; }
+}
 static void put_bytes(const char *tag, const void *p, unsigned n) {
-  int l = std::snprintf(save_buf + save_len, sizeof save_buf - save_len, "%s %u ", tag, n);
+  save_reserve(save_len + 2 * (size_t)n + 64);
+  if (save_len + 2 * (size_t)n + 40 > save_cap) { dlog(0, "save: section %s (%u bytes) skipped, no memory", tag, n); return; }
+  int l = std::snprintf(save_buf + save_len, save_cap - save_len, "%s %u ", tag, n);
   if (l <= 0) return;
-  save_len += l;
+  save_len += (size_t)l;
   const unsigned char *b = (const unsigned char *)p;
   static const char *HX = "0123456789abcdef";
-  for (unsigned i = 0; i < n && save_len < (int)sizeof save_buf - 3; i++) { save_buf[save_len++] = HX[b[i] >> 4]; save_buf[save_len++] = HX[b[i] & 15]; }
-  if (save_len < (int)sizeof save_buf - 1) save_buf[save_len++] = '\n';
+  for (unsigned i = 0; i < n; i++) { save_buf[save_len++] = HX[b[i] >> 4]; save_buf[save_len++] = HX[b[i] & 15]; }
+  save_buf[save_len++] = '\n';
 }
 void save_now() {
-  save_len = std::snprintf(save_buf, sizeof save_buf, "UNS1SAVE %u\n", save_layout_sig());
-  put_bytes("PILOT", &PILOT, sizeof PILOT);
-  put_bytes("ROUTES", &ROUTES, sizeof ROUTES);
-  put_bytes("PLTDB", &PLTDB, sizeof PLTDB);
+  save_len = 0;
+  save_reserve(64 + 2 * (sizeof PILOT + sizeof ROUTES + sizeof PLTDB + sizeof SETTINGS + sizeof FUELD + sizeof(Item) * (size_t)FPL.n +
+                         2 * sizeof FPL.orig + sizeof FPL.dep + sizeof FPL.arr + sizeof FPL.crz + sizeof FPL.flt_id + sizeof DL.logon) + 64 * 32);
+  if (!save_buf) return;
+  save_len = (size_t)std::snprintf(save_buf, save_cap, "UNS1SAVE %u\n", save_layout_sig());
   put_bytes("SETTINGS", &SETTINGS, sizeof SETTINGS);
+  put_bytes("HOPLOG", &DL.logon, sizeof DL.logon);
   put_bytes("FUELD", &FUELD, sizeof FUELD);
   int n = 0;
   for (int k = 1; k <= FPL.n; k++) n++;
@@ -625,7 +638,9 @@ void save_now() {
   put_bytes("DEST", &FPL.dest, sizeof FPL.dest); put_bytes("HDEST", &FPL.has_dest, 1);
   put_bytes("DEP", &FPL.dep, sizeof FPL.dep); put_bytes("ARR", &FPL.arr, sizeof FPL.arr);
   put_bytes("CRZ", &FPL.crz, sizeof FPL.crz); put_bytes("FLTID", &FPL.flt_id, sizeof FPL.flt_id);
-  put_bytes("HOPLOG", &DL.logon, sizeof DL.logon);
+  put_bytes("PILOT", &PILOT, sizeof PILOT);
+  put_bytes("PLTDB", &PLTDB, sizeof PLTDB);
+  put_bytes("ROUTES", &ROUTES, sizeof ROUTES);
   write_file("work/uns1_save.bin", save_buf, (unsigned)save_len);
 }
 static int hexv(char c) { return c >= '0' && c <= '9' ? c - '0' : (c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1); }
@@ -633,13 +648,14 @@ bool load_sections(const char *data, unsigned len, bool (*sink)(const char *tag,
   unsigned sig = 0;
   if (std::sscanf(data, "UNS1SAVE %u", &sig) != 1 || sig != save_layout_sig()) return false;
   const char *p = std::strchr(data, '\n');
-  static unsigned char bytes[1 << 19];
+  static unsigned char *bytes = nullptr; static unsigned bcap = 0;
   while (p && (unsigned)(p - data) < len) {
     p++;
     char tag[16]; unsigned n = 0; int used = 0;
     if (std::sscanf(p, "%15s %u %n", tag, &n, &used) < 2) break;
     const char *h = p + used;
-    if (n > sizeof bytes) break;
+    if ((size_t)(h - data) + 2 * (size_t)n > len) break;
+    if (n > bcap) { unsigned char *nb = (unsigned char *)std::realloc(bytes, n); if (!nb) break; bytes = nb; bcap = n; }
     for (unsigned i = 0; i < n; i++) {
       int a = hexv(h[2 * i]), b = hexv(h[2 * i + 1]);
       if (a < 0 || b < 0) return true;

@@ -207,6 +207,7 @@ struct Ui {
   Str<28> err; double err_t = 0; bool dim_inset = false;
   int del_armed = 0;
   ListRet list_ret;
+  bool srch = false; S16 srch_page, srch_cur; int srch_sub = 1; Str<32> srch_buf; char srch_id[8] = ""; double srch_t = 0;
 };
 
 struct Ctx;
@@ -369,6 +370,8 @@ bool msg_is_dl(const Msg &m);
 bool msg_flashing();
 bool msg_blink_on();
 void flash(const char *text);
+extern char g_srch_id[8];
+void search_tick(double dt);
 void goto_page(const char *name, int sub = 1, bool keep = false);
 void go_back();
 void set_cursor(const char *id);

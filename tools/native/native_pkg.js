@@ -103,7 +103,8 @@ fs.writeFileSync(path.join(panel, 'panel.cfg'), [
   if (CLASSIC) px = px.replace('<ElectricitySimVar>L:T154_KLN90B_ELEC</ElectricitySimVar>', '<ElectricitySimVar>CIRCUIT ON:11</ElectricitySimVar>');
   fs.writeFileSync(path.join(panel, 'panel.xml'), px); }
 { const kd = path.join(out, 'html_ui/Pages/VCockpit/Instruments/NavSystems/TU154N_KLN/KLN90B_int'); fs.mkdirSync(kd, { recursive: true });
-  fs.copyFileSync(path.join(__dirname, 'kln_ext/KLN90B_int.html'), path.join(kd, 'KLN90B_int.html')); }
+  fs.copyFileSync(path.join(__dirname, 'kln_ext/KLN90B_int.html'), path.join(kd, 'KLN90B_int.html'));
+  fs.copyFileSync(path.join(__dirname, 'kln_ext/T154N_NavSvc.js'), path.join(kd, 'T154N_NavSvc.js')); }
 if (!CLASSIC) for (const t of ['thumbnail.png', 'thumbnail_button.png', 'thumbnail_side.png']) {
   const b = path.join(so, 'liveries/TU154M/Blank/thumbnail', t);
   if (fs.existsSync(b)) fs.copyFileSync(b, path.join(so, 'presets/TU154M/TU154M_NATIVE/thumbnail', t));

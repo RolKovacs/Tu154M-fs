@@ -96,6 +96,8 @@ static void vibra_gau() {
 }
 
 static double fuelP_act[3], oilP_act[3], oilT_act[3];
+static double fuelP_disp[3], oilP_disp[3], oilT_disp[3];
+static const D kGauOn[3] = {D_switchers_eng_gauges_on_1, D_switchers_eng_gauges_on_2, D_switchers_eng_gauges_on_3};
 static double oil_tmp[3], case_temp[3], brg_temp[3], case_temp_22;
 static const Pt fuel_P_table[] = {{-100000, 0.0}, {0, 0}, {40, 30}, {50, 40}, {60, 60}, {100, 100}, {1000000000, 110}};
 static const Pt oil_P_table[] = {{-100000, 0.0}, {15, 1}, {20, 6}, {70, 38}, {100, 43}, {1000000000, 40}};
@@ -148,15 +150,24 @@ static void emi3() {
   }
   for (int e = 0; e < 3; e++) oilT_act[e] = oilT_act[e] + (oilT[e] - oilT_act[e]) * passed * 3;
   if (start_timer < 60) oilT_act[0] = oilT_act[1] = oilT_act[2] = sim_thermo();
-  put(D_gauges_eng_fuel_press_1, fuelP_act[0]);
-  put(D_gauges_eng_fuel_press_2, fuelP_act[1]);
-  put(D_gauges_eng_fuel_press_3, fuelP_act[2]);
-  put(D_gauges_eng_oil_press_1, oilP_act[0]);
-  put(D_gauges_eng_oil_press_2, oilP_act[1]);
-  put(D_gauges_eng_oil_press_3, oilP_act[2]);
-  put(D_gauges_eng_oil_temp_1, oilT_act[0]);
-  put(D_gauges_eng_oil_temp_2, oilT_act[1]);
-  put(D_gauges_eng_oil_temp_3, oilT_act[2]);
+  for (int e = 0; e < 3; e++) {
+    oil_press_raw(e) = oilP_act[e];
+    const bool on = get(kGauOn[e]) > 0.5;
+    const double k = std::fmin(1.0, passed * 3);
+    fuelP_disp[e] += ((on ? fuelP_act[e] : 0) - fuelP_disp[e]) * k;
+    oilP_disp[e] += ((on ? oilP_act[e] : 0) - oilP_disp[e]) * k;
+    oilT_disp[e] += ((on ? oilT_act[e] : -50) - oilT_disp[e]) * k;
+    if (start_timer < 60 && on) oilT_disp[e] = oilT_act[e];
+  }
+  put(D_gauges_eng_fuel_press_1, fuelP_disp[0]);
+  put(D_gauges_eng_fuel_press_2, fuelP_disp[1]);
+  put(D_gauges_eng_fuel_press_3, fuelP_disp[2]);
+  put(D_gauges_eng_oil_press_1, oilP_disp[0]);
+  put(D_gauges_eng_oil_press_2, oilP_disp[1]);
+  put(D_gauges_eng_oil_press_3, oilP_disp[2]);
+  put(D_gauges_eng_oil_temp_1, oilT_disp[0]);
+  put(D_gauges_eng_oil_temp_2, oilT_disp[1]);
+  put(D_gauges_eng_oil_temp_3, oilT_disp[2]);
   for (int e = 0; e < 3; e++) sim_set("sim/flightmodel/engine/ENGN_oil_temp_c", oil_tmp[e], e);
 }
 
@@ -486,14 +497,16 @@ static void oil_qty_gau() {
     double qty = get(kNow[e]) - fmin2(15, rpm_last[e]) * 0.05;
     if (get(kP[e]) > 0) qty = 35;
     else if (get(kH[e]) > 0) qty = 5;
-    act[e] = act[e] + (qty - act[e]) * passed * b2i(power_115);
+    const bool on = get(kGauOn[e]) > 0.5;
+    if (!on) qty = 4;
+    act[e] = act[e] + (qty - act[e]) * passed * (on ? b2i(power_115) : 3);
   }
   if (power_115 && !power_115_prev) {
     put(kQty[0], 5);
     put(kQty[1], 7);
     put(kQty[2], 6);
   } else {
-    for (int e = 0; e < 3; e++) put(kQty[e], fmax2(5, act[e]));
+    for (int e = 0; e < 3; e++) put(kQty[e], get(kGauOn[e]) > 0.5 ? fmax2(5, act[e]) : fmax2(4, act[e]));
   }
   power_115_prev = power_115;
 }
@@ -521,6 +534,7 @@ static void init() {
     ang1_act[e] = ang2_act[e] = N2_need_prev[e] = N2_need[e] = N2_need_old[e] = N1_need[e] = n2_runout[e] = 0;
     needle_move[e] = 0; rpm_g[e] = 0;
     fuelP_act[e] = oilP_act[e] = oilT_act[e] = 0;
+    fuelP_disp[e] = oilP_disp[e] = 0; oilT_disp[e] = -50; oil_press_raw(e) = 0;
     egt_actual[e] = egt_new[e] = egt_sens[e] = ite[e] = 0;
     FF_act[e] = 200;
   }

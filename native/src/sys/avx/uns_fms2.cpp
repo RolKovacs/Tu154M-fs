@@ -271,7 +271,7 @@ void dl_msg_all(const char *text, int lvl) {
 }
 
 unsigned save_layout_sig();
-static char s2buf[1 << 19];
+static char s2buf[2 * (160 * sizeof(Item) + 4096) + 4096];
 static int s2len = 0;
 static void put2(const char *tag, const void *p, unsigned n) {
   int l = std::snprintf(s2buf + s2len, sizeof s2buf - s2len, "%s %u ", tag, n);

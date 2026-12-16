@@ -2,6 +2,7 @@
 #include "avx.h"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -492,6 +493,61 @@ void add_proc_fix(const char *id, const char *region, double lat, double lon) {
   snprintf(r.region, sizeof r.region, "%s", region ? region : "");
   r.type = T_FIX; r.kind = K_FIX; r.name = "";
   add(r, false, true);
+}
+void add_sim_navaid(const char *id, const char *region, char type, double lat, double lon, double freq, const char *name) {
+  if (type == 'W' || (type != 'V' && type != 'N')) { add_proc_fix(id, region, lat, lon); return; }
+  if (!id || !id[0] || idHead.empty()) return;
+  if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) || (lat == 0 && lon == 0)) return;
+  const int kind = type == 'V' ? K_VOR : K_NDB;
+  uint32_t b = fnvs(id) & (IDB - 1);
+  for (int i = idHead[b]; i >= 0; i = idNext[i])
+    if (strcmp(R[i].id, id) == 0 && R[i].kind == kind && std::fabs(R[i].lat - lat) < 0.02 && std::fabs(R[i].lon - lon) < 0.02) return;
+  Rec r{};
+  r.lat = lat; r.lon = lon;
+  snprintf(r.id, sizeof r.id, "%s", id);
+  snprintf(r.region, sizeof r.region, "%s", region ? region : "");
+  r.type = type == 'V' ? T_VOR : T_NDB; r.row = type == 'V' ? 3 : 2; r.kind = (uint8_t)kind;
+  r.freq = (int32_t)(type == 'V' ? std::lround(freq * 100) : std::lround(freq));
+  double var = 0; if (type == 'V' && magvar(lat, lon, &var)) r.hdg = (float)var;
+  std::string nm = name ? name : "";
+  for (char &ch : nm) if (ch == ',' || ch == ';' || ch == '|' || (unsigned char)ch < 32) ch = ' ';
+  if (nm.size() > 40) nm.resize(40);
+  r.name = pstr(nm.c_str(), nm.size());
+  add(r, true, true);
+}
+int apply_search_reply(const char *txt, char ident[8], SimHit *hits, int max, int *nhits) {
+  if (nhits) *nhits = 0;
+  if (ident) ident[0] = 0;
+  if (!txt || txt[0] != 'R' || txt[1] != '|') return 0;
+  std::vector<std::string> lines;
+  for (const char *p = txt; *p;) { const char *e = strchr(p, '\n'); if (!e) e = p + strlen(p); lines.emplace_back(p, e - p); p = *e ? e + 1 : e; }
+  auto fields = [](const std::string &s, std::string *f, int n) {
+    int k = 0; size_t a = 0;
+    while (k < n) { size_t e = s.find('|', a); if (e == std::string::npos || k == n - 1) { f[k++] = s.substr(a); break; } f[k++] = s.substr(a, e - a); a = e + 1; }
+    return k;
+  };
+  std::string id = lines[0].substr(2);
+  while (!id.empty() && (id.back() == ' ' || id.back() == '\r')) id.pop_back();
+  if (id.empty() || id.size() > 7) return 0;
+  if (ident) snprintf(ident, 8, "%s", id.c_str());
+  int added = 0, nh = 0;
+  for (size_t i = 1; i < lines.size(); i++) {
+    std::string f[6];
+    if (fields(lines[i], f, 6) < 4 || f[0].size() != 1) continue;
+    const char t = f[0][0];
+    if (t != 'W' && t != 'V' && t != 'N' && t != 'A') continue;
+    if (f[1].size() > 3) continue;
+    char *e1 = nullptr, *e2 = nullptr;
+    double la = strtod(f[2].c_str(), &e1), lo = strtod(f[3].c_str(), &e2);
+    const bool pos = !f[2].empty() && !f[3].empty() && e1 && !*e1 && e2 && !*e2 && la >= -90 && la <= 90 && lo >= -180 && lo <= 180 && !(la == 0 && lo == 0);
+    if (hits && nh < max) { SimHit &h = hits[nh++]; h.type = t; snprintf(h.region, sizeof h.region, "%s", f[1].c_str()); h.has_pos = pos; h.lat = pos ? la : 0; h.lon = pos ? lo : 0; }
+    if (!pos || t == 'A') continue;
+    add_sim_navaid(id.c_str(), f[1].c_str(), t, la, lo, f[4].empty() ? 0 : atof(f[4].c_str()), f[5].c_str());
+    added++;
+  }
+  if (nhits) *nhits = nh;
+  if (added || nh == 0) fix_search_done(id.c_str());
+  return added;
 }
 void add_hold(const Hold &h) {
   char k[64]; snprintf(k, sizeof k, "%s|%s|%.0f|%c", h.id, h.region, h.inbd, h.turn);

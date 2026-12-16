@@ -122,7 +122,7 @@ static void lamps_eng(int e) {
   const double vibr = get(k.vibra);
   put(k.danger, fmax2((vibr > 65 ? 1 : 0) * lamps_brt, test_btn));
   put(k.oil_level, fmax2(b2i(get(k.oil_qty) < 10) * get(k.gauges_on) * lamps_brt, test_btn));
-  const double oil_p = get(k.oil_press);
+  const double oil_p = oil_press_raw(e);
   put(k.oil_p, fmax2((oil_p < 2.3 ? 1 : 0) * lamps_brt, test_btn));
   const double rpm_gauge = get(kKvdGauge[e]);
   if (rpm_gauge >= kKpvClose[e]) kpv_closed[e] = true; else if (rpm_gauge < kKpvClose[e] - kKpvHyst) kpv_closed[e] = false;

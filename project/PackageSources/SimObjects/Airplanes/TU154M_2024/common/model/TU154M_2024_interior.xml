@@ -1591,17 +1591,17 @@
 			</UseTemplate>
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>XP_swanim_tu154b2_custom_switchers_eng_gen_1_on</ANIM_NAME>
-				<ANIM_CODE>(L:T154X_swanim_tu154b2_custom_switchers_eng_gen_1_on, number) -2 - 5 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_CODE>(L:T154X_swanim_tu154b2_custom_switchers_eng_gen_1_on, number) 1 + 2 / -2 - 5 / 100 * 0 max 100 min</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>XP_swanim_tu154b2_custom_switchers_eng_gen_2_on</ANIM_NAME>
-				<ANIM_CODE>(L:T154X_swanim_tu154b2_custom_switchers_eng_gen_2_on, number) -2 - 5 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_CODE>(L:T154X_swanim_tu154b2_custom_switchers_eng_gen_2_on, number) 1 + 2 / -2 - 5 / 100 * 0 max 100 min</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>XP_swanim_tu154b2_custom_switchers_eng_gen_3_on</ANIM_NAME>
-				<ANIM_CODE>(L:T154X_swanim_tu154b2_custom_switchers_eng_gen_3_on, number) -2 - 5 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_CODE>(L:T154X_swanim_tu154b2_custom_switchers_eng_gen_3_on, number) 1 + 2 / -2 - 5 / 100 * 0 max 100 min</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
@@ -38493,20 +38493,20 @@
 			<MouseRect>
 				<IMCursorsInstances>
 					<IMDefault>
-						<Cursor>Hand</Cursor>
+						<CursorUp>UpArrow</CursorUp><CursorDown>DownArrow</CursorDown>
 					</IMDefault>
 				</IMCursorsInstances>
 				<IMMouseFlagsInstances>
-					<IMDefault>LeftSingle+RightSingle+WheelUp+WheelDown</IMDefault>
+					<IMDefault>LeftSingle+LeftRelease+Leave+WheelUp+WheelDown</IMDefault>
 				</IMMouseFlagsInstances>
 				<IMTooltipsInstances>
 					<IMDefault>
-						<TooltipID>Generator 1: left = ON / OFF, right = CHECK (PROVERKA) / OFF</TooltipID>
+						<TooltipID>Generator 1: up = ON, down = OFF / CHECK (hold)</TooltipID>
 					</IMDefault>
 				</IMTooltipsInstances>
 				<CallbackCode>
 					<IMCodeInstances>
-						<IMDefault>(M:Event) &apos;LeftSingle&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_1_on, number) 1 == if{ 0 } els{ 1 } (&gt;L:T154_switchers_eng_gen_1_on, number) quit } (M:Event) &apos;RightSingle&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_1_on, number) -1 == if{ 0 } els{ -1 } (&gt;L:T154_switchers_eng_gen_1_on, number) quit } (M:Event) &apos;WheelUp&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_1_on, number) 1 + 1 min (&gt;L:T154_switchers_eng_gen_1_on, number) quit } (M:Event) &apos;WheelDown&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_1_on, number) 1 - -1 max (&gt;L:T154_switchers_eng_gen_1_on, number) quit }</IMDefault>
+						<IMDefault>(M:Event) &apos;LeftSingle&apos; scmi 0 == if{ (M:RelativeY) 0 &gt; if{ (L:T154_switchers_eng_gen_1_on, number) 1 + 1 min } els{ (L:T154_switchers_eng_gen_1_on, number) 0 &gt; if{ 0 } els{ -1 } } (&gt;L:T154_switchers_eng_gen_1_on, number) quit } (M:Event) &apos;LeftRelease&apos; scmi 0 == (M:Event) &apos;Leave&apos; scmi 0 == or if{ (L:T154_switchers_eng_gen_1_on, number) 0 &lt; if{ 0 (&gt;L:T154_switchers_eng_gen_1_on, number) } quit } (M:Event) &apos;WheelUp&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_1_on, number) 1 + 1 min (&gt;L:T154_switchers_eng_gen_1_on, number) quit } (M:Event) &apos;WheelDown&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_1_on, number) 1 - 0 max (&gt;L:T154_switchers_eng_gen_1_on, number) quit }</IMDefault>
 					</IMCodeInstances>
 				</CallbackCode>
 			</MouseRect>
@@ -38515,20 +38515,20 @@
 			<MouseRect>
 				<IMCursorsInstances>
 					<IMDefault>
-						<Cursor>Hand</Cursor>
+						<CursorUp>UpArrow</CursorUp><CursorDown>DownArrow</CursorDown>
 					</IMDefault>
 				</IMCursorsInstances>
 				<IMMouseFlagsInstances>
-					<IMDefault>LeftSingle+RightSingle+WheelUp+WheelDown</IMDefault>
+					<IMDefault>LeftSingle+LeftRelease+Leave+WheelUp+WheelDown</IMDefault>
 				</IMMouseFlagsInstances>
 				<IMTooltipsInstances>
 					<IMDefault>
-						<TooltipID>Generator 2: left = ON / OFF, right = CHECK (PROVERKA) / OFF</TooltipID>
+						<TooltipID>Generator 2: up = ON, down = OFF / CHECK (hold)</TooltipID>
 					</IMDefault>
 				</IMTooltipsInstances>
 				<CallbackCode>
 					<IMCodeInstances>
-						<IMDefault>(M:Event) &apos;LeftSingle&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_2_on, number) 1 == if{ 0 } els{ 1 } (&gt;L:T154_switchers_eng_gen_2_on, number) quit } (M:Event) &apos;RightSingle&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_2_on, number) -1 == if{ 0 } els{ -1 } (&gt;L:T154_switchers_eng_gen_2_on, number) quit } (M:Event) &apos;WheelUp&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_2_on, number) 1 + 1 min (&gt;L:T154_switchers_eng_gen_2_on, number) quit } (M:Event) &apos;WheelDown&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_2_on, number) 1 - -1 max (&gt;L:T154_switchers_eng_gen_2_on, number) quit }</IMDefault>
+						<IMDefault>(M:Event) &apos;LeftSingle&apos; scmi 0 == if{ (M:RelativeY) 0 &gt; if{ (L:T154_switchers_eng_gen_2_on, number) 1 + 1 min } els{ (L:T154_switchers_eng_gen_2_on, number) 0 &gt; if{ 0 } els{ -1 } } (&gt;L:T154_switchers_eng_gen_2_on, number) quit } (M:Event) &apos;LeftRelease&apos; scmi 0 == (M:Event) &apos;Leave&apos; scmi 0 == or if{ (L:T154_switchers_eng_gen_2_on, number) 0 &lt; if{ 0 (&gt;L:T154_switchers_eng_gen_2_on, number) } quit } (M:Event) &apos;WheelUp&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_2_on, number) 1 + 1 min (&gt;L:T154_switchers_eng_gen_2_on, number) quit } (M:Event) &apos;WheelDown&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_2_on, number) 1 - 0 max (&gt;L:T154_switchers_eng_gen_2_on, number) quit }</IMDefault>
 					</IMCodeInstances>
 				</CallbackCode>
 			</MouseRect>
@@ -38537,20 +38537,20 @@
 			<MouseRect>
 				<IMCursorsInstances>
 					<IMDefault>
-						<Cursor>Hand</Cursor>
+						<CursorUp>UpArrow</CursorUp><CursorDown>DownArrow</CursorDown>
 					</IMDefault>
 				</IMCursorsInstances>
 				<IMMouseFlagsInstances>
-					<IMDefault>LeftSingle+RightSingle+WheelUp+WheelDown</IMDefault>
+					<IMDefault>LeftSingle+LeftRelease+Leave+WheelUp+WheelDown</IMDefault>
 				</IMMouseFlagsInstances>
 				<IMTooltipsInstances>
 					<IMDefault>
-						<TooltipID>Generator 3: left = ON / OFF, right = CHECK (PROVERKA) / OFF</TooltipID>
+						<TooltipID>Generator 3: up = ON, down = OFF / CHECK (hold)</TooltipID>
 					</IMDefault>
 				</IMTooltipsInstances>
 				<CallbackCode>
 					<IMCodeInstances>
-						<IMDefault>(M:Event) &apos;LeftSingle&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_3_on, number) 1 == if{ 0 } els{ 1 } (&gt;L:T154_switchers_eng_gen_3_on, number) quit } (M:Event) &apos;RightSingle&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_3_on, number) -1 == if{ 0 } els{ -1 } (&gt;L:T154_switchers_eng_gen_3_on, number) quit } (M:Event) &apos;WheelUp&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_3_on, number) 1 + 1 min (&gt;L:T154_switchers_eng_gen_3_on, number) quit } (M:Event) &apos;WheelDown&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_3_on, number) 1 - -1 max (&gt;L:T154_switchers_eng_gen_3_on, number) quit }</IMDefault>
+						<IMDefault>(M:Event) &apos;LeftSingle&apos; scmi 0 == if{ (M:RelativeY) 0 &gt; if{ (L:T154_switchers_eng_gen_3_on, number) 1 + 1 min } els{ (L:T154_switchers_eng_gen_3_on, number) 0 &gt; if{ 0 } els{ -1 } } (&gt;L:T154_switchers_eng_gen_3_on, number) quit } (M:Event) &apos;LeftRelease&apos; scmi 0 == (M:Event) &apos;Leave&apos; scmi 0 == or if{ (L:T154_switchers_eng_gen_3_on, number) 0 &lt; if{ 0 (&gt;L:T154_switchers_eng_gen_3_on, number) } quit } (M:Event) &apos;WheelUp&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_3_on, number) 1 + 1 min (&gt;L:T154_switchers_eng_gen_3_on, number) quit } (M:Event) &apos;WheelDown&apos; scmi 0 == if{ (L:T154_switchers_eng_gen_3_on, number) 1 - 0 max (&gt;L:T154_switchers_eng_gen_3_on, number) quit }</IMDefault>
 					</IMCodeInstances>
 				</CallbackCode>
 			</MouseRect>

@@ -2,6 +2,9 @@
 #include <MSFS/MSFS.h>
 #include <MSFS/MSFS_WindowsTypes.h>
 #include <SimConnect.h>
+#ifdef T154_MSFS2020
+#include <MSFS/MSFS_CommBus.h>
+#endif
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -638,6 +641,7 @@ struct Job {
   std::unordered_set<std::string> seen;
   int nfix = 0, nseg = 0; double t0 = 0;
   bool guess = false;
+  int js = 0; double jsT0 = 0;
   std::unique_ptr<AptData> apt; std::unique_ptr<WptData> wpt;
 };
 std::deque<std::unique_ptr<Job>> g_hi, g_lo;
@@ -666,6 +670,21 @@ std::vector<std::string> guess_regions(size_t max) {
   return out;
 }
 long g_lastHr = 0; bool g_lastEnded = false;
+#ifdef T154_MSFS2020
+const double kJsWait = 6.0;
+std::unordered_map<std::string, std::string> g_jsReply;
+int g_jsReplies = 0;
+void js_reply(const char *buf, unsigned size, void *) {
+  if (!buf || size < 3 || buf[0] != 'R' || buf[1] != '|') return;
+  std::string s(buf, strnlen(buf, size));
+  size_t e = s.find('\n');
+  std::string id = s.substr(2, e == std::string::npos ? std::string::npos : e - 2);
+  while (!id.empty() && (id.back() == ' ' || id.back() == '\r')) id.pop_back();
+  if (id.empty() || id.size() > 7) return;
+  if (g_jsReply.size() > 64) g_jsReply.clear();
+  g_jsReply[id] = s; g_jsReplies++;
+}
+#endif
 bool fetch_start(DWORD def, const char *ident, const char *region, char type, DataFn fn, void *ctx) {
   g_cId = g_nextId++; g_cEnded = false; g_cFn = fn; g_cCtx = ctx; g_cT0 = now_s(); g_lastReq = g_cT0; g_cSend = 0;
   HRESULT hr = type ? SimConnect_RequestFacilityData_EX1(handle(), def, g_cId, ident, region, type) : SimConnect_RequestFacilityData(handle(), def, g_cId, ident, region);
@@ -696,6 +715,27 @@ bool job_step(Job &j) {
     } else { s.st = 2; log("native: airport procedures: no such airport in the sim (%.2f s)", now_s() - j.t0); }
     return true;
   }
+#ifdef T154_MSFS2020
+  if (j.js == 1) {
+    auto it = g_jsReply.find(j.a);
+    if (it == g_jsReply.end() && now_s() - j.jsT0 < kJsWait) return false;
+    j.js = 2;
+    if (it != g_jsReply.end()) {
+      navdb::SimHit hits[16]; int nh = 0; char ident[8];
+      const int added = navdb::apply_search_reply(it->second.c_str(), ident, hits, 16, &nh);
+      g_jsReply.erase(it);
+      for (int i = 0; i < nh; i++)
+        if (hits[i].type != 'A' && j.seen.insert(j.a + "|" + hits[i].region).second) j.q.push_back({j.a, hits[i].region});
+      log("native: fix %s: world-wide search %d matches, %d positions (%.2f s)", j.a.c_str(), nh, added, now_s() - j.jsT0);
+      if (nh == 0) navdb::fix_search_done(j.a.c_str());
+    } else {
+      log("native: fix %s: no world-wide search reply in %.0f s - region guess", j.a.c_str(), kJsWait);
+      for (const std::string &r : guess_regions(10)) if (j.seen.insert(j.a + "|" + r).second) j.q.push_back({j.a, r});
+      j.guess = !j.q.empty();
+      if (j.q.empty()) j.q.push_back({j.a, ""});
+    }
+  } else
+#endif
   if (!j.started) {
     j.started = true; j.t0 = now_s();
     const std::string &id = j.kind == JK_FIX ? j.a : j.b, &rg = j.kind == JK_FIX ? j.b : j.c;
@@ -703,8 +743,11 @@ bool job_step(Job &j) {
     if (j.q.empty()) j.q.push_back({id, ""});
 #ifdef T154_MSFS2020
     if (j.kind == JK_FIX && rg.empty() && j.q.size() == 1 && j.q.front().second.empty()) {
-      for (const std::string &r : guess_regions(10)) j.q.push_back({id, r});
-      j.guess = j.q.size() > 1;
+      g_jsReply.erase(id);
+      j.q.clear(); j.js = 1; j.jsT0 = now_s();
+      fsCommBusCall("T154N_NAVQ", id.c_str(), (unsigned)id.size() + 1, FsCommBusBroadcast_JS);
+      if (g_logFix++ < 200) log("native: fix %s: world-wide search asked (MSFS 2020)", id.c_str());
+      return false;
     }
 #endif
     for (auto &x : j.q) j.seen.insert(x.first + "|" + x.second);
@@ -767,6 +810,9 @@ void nav_init() {
   define();
   navdb::set_provider(&kProv);
   g_t0 = now_s();
+#ifdef T154_MSFS2020
+  fsCommBusRegister("T154N_NAVR", js_reply, nullptr);
+#endif
   start_list(L_APT);
   log("native: nav data: reading the simulator's facility lists");
 }

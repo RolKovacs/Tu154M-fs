@@ -19,7 +19,7 @@ static const double kWv[12][9] = {
   {1, 0.7, 0.5, 1, 30, 1, 0.1, 0, 1},      {6, 3.15, 1.05, 0, 0.25, 0, 0, -0.5, 0.2}, {1, 0.7, 0.35, 0, 15, 1, 0.1, 0, 1}};
 enum { W_VX, W_VY, W_VZ, W_X, W_Y, W_Z, W_L, W_N, W_M, W_PRAD, W_VMSC, W_QRAD };
 
-enum { P_LEFT = 30, P_RIGHT, P_CENTER, P_OVHD, P_ENG, P_KM, P_DOME, P_FRONT, P_INT_L, P_INT_R, P_INT_M, P_ADI_L, P_ADI_R, P_N = 13 };
+enum { P_LEFT = 30, P_RIGHT, P_CENTER, P_OVHD, P_ENG, P_KM, P_DOME, P_FRONT, P_INT_L, P_INT_R, P_INT_M, P_ADI_L, P_ADI_R, P_OVHD_F, P_OVHD_M, P_N = 15 };
 static double gPotSent[P_N];
 static double gCircT = -100;
 static void pot(int idx, double ratio) {
@@ -31,9 +31,10 @@ static void pot(int idx, double ratio) {
   plat::calc(c);
 }
 static void msfs_lights(double run_t, double left, double right, double center, double ovhd, double eng, double km, double dome,
-                        double front) {
+                        double front, double ovhd_front) {
   if (run_t - gCircT > 5) for (double &p : gPotSent) p = -1;
   pot(P_LEFT, left); pot(P_RIGHT, right); pot(P_CENTER, center); pot(P_OVHD, ovhd);
+  pot(P_OVHD_F, ovhd_front); pot(P_OVHD_M, std::fmax(ovhd, ovhd_front));
   pot(P_ENG, eng); pot(P_KM, km); pot(P_DOME, dome); pot(P_FRONT, front);
   pot(P_INT_L, get(D_lights_left_panel_int)); pot(P_INT_R, get(D_lights_right_panel_int)); pot(P_INT_M, get(D_lights_mid_right_panel_int));
   const double v36 = std::fmax(0.0, std::fmin(1.0, get(D_elec_bus36_volt_left) / 36));
@@ -133,7 +134,7 @@ static void update() {
 
   static double run_t; run_t += passed;
   msfs_lights(run_t, left_flood, right_flood, pedestal_flood, ovhd_bk_flood, eng_flood, km_flood, cockpit_flood,
-              front_flood);
+              front_flood, ovhd_fr_flood);
 }
 
 }

@@ -48,6 +48,7 @@ inline double lrandom(double m, double n) {
   return std::floor(lrandom() * (u - l + 1)) + l;
 }
 
+inline double &oil_press_raw(int e) { static double v[3]; return v[e]; }
 inline bool &starter_held(int i) { static bool h[3]; return h[i]; }
 inline void starter_cmd(int i, bool begin) {
   static const char *const kName[3] = {"sim/starters/engage_starter_1", "sim/starters/engage_starter_2",

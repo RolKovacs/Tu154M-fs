@@ -86,6 +86,9 @@ void want_airway(const char *name, const char *id, const char *region);
 void add_awy_seg(const AwySeg &s, const char *name);
 void add_hold(const Hold &h);
 void add_proc_fix(const char *id, const char *region, double lat, double lon);
+struct SimHit { char type; char region[4]; bool has_pos; double lat, lon; };
+int apply_search_reply(const char *txt, char ident[8], SimHit *hits, int max, int *nhits);
+void add_sim_navaid(const char *id, const char *region, char type, double lat, double lon, double freq, const char *name);
 void awy_busy(int delta);
 int awy_version();
 
