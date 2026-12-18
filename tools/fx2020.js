@@ -2,7 +2,7 @@ const fs = require('fs'), path = require('path');
 const SCALE = {
   T154_InstSpot: 0.005, T154_InstSpotS: 0.005, T154_InstSpotL: 0.005,
   T154_FloodSpot: 0.15, T154_ConsoleSpot: 0.15, T154_EngFlood: 0.15, T154_DomeSpot: 0.15, T154_DomeOmni: 0.15,
-  T154_StripOmni: 0.15, T154_SmallOmni: 0.15, T154_OvhdFlood: 0.15,
+  T154_StripOmni: 0.15, T154_SmallOmni: 0.15, T154_OvhdFlood: 0.07714,
 };
 let bad = 0;
 for (const dir of process.argv.slice(2)) {
