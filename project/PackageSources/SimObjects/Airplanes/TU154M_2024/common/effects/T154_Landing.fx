@@ -57,19 +57,19 @@ Jitter Distance=0.0
 Jitter Time=0.0
 uv1=0.0, 0.0
 uv2=1.0, 1.0
-NearEndFade= 5.0
-NearFade= 10.0
-MinProjSize= 0.4
+NearEndFade= 2.5
+NearFade= 25
+MinProjSize= 0.5
 
 [LightAttributes.0]
 Type=spot
 Size=0.1
-Range=1500
-Intensity=400000
-Softness=0.3
-SpotInner=8
+Range=1000
+Intensity=200000
+Softness=0
+SpotInner=7
 SpotOuter=22
-Volumetric=0.2
+Volumetric=1
 ScatDir=0.0
 ChannelInterior=0
 ChannelExterior=1
