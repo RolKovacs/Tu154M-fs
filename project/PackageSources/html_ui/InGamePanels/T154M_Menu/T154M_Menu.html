@@ -24,6 +24,7 @@
   <script type="text/javascript" src="./T154M_P2D_OVHD.js"></script>
   <script type="text/javascript" src="./T154M_P2D.js"></script>
   <script type="text/javascript" src="./T154M_CHK.js"></script>
+  <script type="text/javascript" src="./T154M_TS.js"></script>
   <script type="text/javascript" src="./T154M_Menu.js"></script>
 </head>
 <body class="border-box">
@@ -221,6 +222,15 @@
         <div class="row"><label>Systems module</label><b id="inf_exe">-</b></div>
         <div class="hint" id="inf_hint">The version is the commit the release was built from.</div>
       </div>
+      <div class="card" id="tsinfo">
+        <div class="card-h"><h3>Display</h3><span class="hint">menu text size</span></div>
+        <div class="row"><label>Screen height</label><b id="tsi_scr">-</b></div>
+        <div class="row"><label>MSFS UI size</label><b id="tsi_ui">-</b></div>
+        <div class="row"><label>Text size (Settings &gt; Menu)</label><b id="tsi_set">-</b></div>
+        <div class="row"><label>Menu scale</label><b id="tsi_res">-</b></div>
+        <div class="row"><label>Menu window</label><b id="tsi_win">-</b></div>
+        <div class="hint">Menu scale = MSFS UI size x Text size (75 to 300 %). At 100 % the menu looks the same on every screen.</div>
+      </div>
       <div class="card">
         <div class="card-h"><h3>Tu154M for MSFS</h3></div>
         <div class="hint">Tupolev Tu-154M for Microsoft Flight Simulator. Releases and updates: GitHub, Tu154M-fs.</div>
@@ -230,7 +240,7 @@
     <section class="page" id="p_set">
       <div class="card">
         <div class="card-h"><h3>Menu</h3><span class="hint">saved for this menu</span></div>
-        <div class="row"><label>Text size</label><div class="seg small" id="tscale"> <button data-t="0">Auto</button><button data-t="100">100%</button><button data-t="125">125%</button><button data-t="150">150%</button><button data-t="175">175%</button><button data-t="200">200%</button></div></div>
+        <div class="row"><label>Text size</label><div class="seg small" id="tscale"><button data-t="85">85%</button><button data-t="100">100%</button><button data-t="115">115%</button><button data-t="130">130%</button><button data-t="150">150%</button></div></div>
         <div class="row"><label>Weight units</label><div class="seg small" id="units"><button data-u="kg">kg</button><button data-u="lb">lb</button></div></div>
         <div class="row"><label>Accent</label><div class="accents" id="accents"></div></div>
       </div>

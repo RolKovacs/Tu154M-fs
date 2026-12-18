@@ -3976,7 +3976,7 @@
 			</UseTemplate>
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>XP_tu154b2_custom_gauges_console_map_angle</ANIM_NAME>
-				<ANIM_CODE>(L:T154_gauges_console_map_angle, number) -2 - 5 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_CODE>(L:T154_gauges_console_map_angle, number) -10 - 380 / 100 * 0 max 100 min</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
