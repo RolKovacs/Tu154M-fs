@@ -2,6 +2,7 @@
 #include "crew.h"
 namespace t154 { namespace snd { namespace crew {
 struct VVars { double on_ground = 0, vvi_now = 0, ias_now = 0, ias_grow = 0, ias_last = 0, flaps_diff = 0, flaps_last_L = 0, flaps_last_R = 0, stab_diff = 0, stab_last = 0, trim_diff = 0, trim_last = 0, slats_diff = 0, slats_last = 0, ail_chk = 0, elev_chk = 0, ready_to_taxi_said = 0, check_brk_said = 0, brk_chk_ok_said = 0, eup_chk_said = 0, engine_TO_said = 0, v_rise_said = 0, v_160_said = 0, v_200_said = 0, v_220_said = 0, v_240_said = 0, v1_said = 0, vr_said = 0, v2_said = 0, set_gear_up_said = 0, gear_up_said = 0, set_gear_ntr_said = 0, gear_ntr_said = 0, alt50_said = 0, lights_off_said = 0, v_330_said = 0, v_360_said = 0, press1013_said = 0, tks_set_counter = 0, gear_down_cpt_said = 0, gear_down_cop_said = 0, gear_down_fact_cop_said = 0, set_gear_ntr_2_said = 0, gear_ntr_2_said = 0, extend_lites_said = 0, lites_full_said = 0, rating_said = 0, decision_said = 0, call_10_said = 0, call_5_said = 0, call_3_said = 0, call_2_said = 0, call_1_said = 0, spoilers_said = 0, set_reverse_said = 0, reverse_off_said = 0, remove_flaps_said = 0, on_brakes_said = 0, apu_start_said = 0, eng_start_check_said = 0, gnd_eng_start_check_ok_said = 0, gnd_doors_open_said = 0, gnd_covers_said = 0, gnd_blocks_said = 0, away_from_eng_said = 0, starting_eng1_said = 0, starting_eng2_said = 0, starting_eng3_said = 0, engines_go_said = 0, generators_on_said = 0, turn63on_said = 0, valves_closed_said = 0, ap_on_said = 0, at_on_said = 0, reverse_on_said = 0, flaps_count = 0, flaps_ext_said = 0, flaps_retr_said = 0, slats_ext_said = 0, slats_retr_said = 0, slats_out_said = 0, trim_count = 0, stab_move_said = 0, stab_count = 0, stab_moved = 0, flaps_0_said = 0, flaps_15_said = 0, flaps_28_said = 0, flaps_36_said = 0, flaps_45_said = 0, stab_0_said = 0, stab_15_said = 0, stab_30_said = 0, stab_55_said = 0, apu_start = 0, eng_panel_open = 0, engines_not_started = 0, eng_start_ready = 0, away_from_eng = 0, engines_started = 0, eng_TO_mode = 0, taxi_count = 0, eup_last = 0, course_last = 0, course_diff = 0, eup_diff = 0, v1_spd = 0, vr_spd = 0, v2_spd = 0, gear_deployed = 0, gear_retracted = 0, gear_down_counter = 0; };
+static double wrap180(double d) { while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
 VVars VV;
 void init_vvars() { VV = VVars(); VV.flaps_count = 10; VV.trim_count = 5; VV.flaps_0_said = 1; }
 
@@ -1505,13 +1506,13 @@ double checklist_2() {
       stage_status = 1.0;
       speak_timer = 3.0;
     }
-    if (stage_status == 1.0 && (std::fabs(G(course_ga_1) - G(course_ga_2)) >= 0.5 || std::fabs(G(course_bgmk_1) - G(course_bgmk_2)) >= 0.5)) {
+    if (stage_status == 1.0 && (std::fabs(wrap180(G(course_ga_1) - G(course_ga_2))) >= 0.5 || std::fabs(wrap180(G(course_bgmk_1) - G(course_bgmk_2))) >= 0.5)) {
       double num = find_empty();
       put(num, PHF(NAV, 5), 1.0);
       speak_timer = 1.0;
       stage_status = 2.0;
     }
-    if ((stage_status == 1.0 || stage_status == 2.0) && std::fabs(G(course_ga_1) - G(course_ga_2)) < 0.5 && std::fabs(G(course_bgmk_1) - G(course_bgmk_2)) < 0.5) {
+    if ((stage_status == 1.0 || stage_status == 2.0) && std::fabs(wrap180(G(course_ga_1) - G(course_ga_2))) < 0.5 && std::fabs(wrap180(G(course_bgmk_1) - G(course_bgmk_2))) < 0.5) {
       double num = find_empty();
       put(num, PH(NAV, "switch_on_agreed"), 3.0);
       speak_timer = 3.0;
@@ -2053,13 +2054,13 @@ double checklist_5() {
       stage_status = 1.0;
       speak_timer = 2.0;
     }
-    if (stage_status == 1.0 && (std::fabs(G(course_ga_1) - G(course_ga_2)) > 0.5 || std::fabs(G(course_bgmk_1) - G(course_bgmk_2)) > 0.5)) {
+    if (stage_status == 1.0 && (std::fabs(wrap180(G(course_ga_1) - G(course_ga_2))) > 0.5 || std::fabs(wrap180(G(course_bgmk_1) - G(course_bgmk_2))) > 0.5)) {
       double num = find_empty();
       put(num, PHF(NAV, 5), 1.0);
       speak_timer = 1.0;
       stage_status = 2.0;
     }
-    if ((stage_status == 1.0 || stage_status == 2.0) && std::fabs(G(course_ga_1) - G(course_ga_2)) < 0.5 && std::fabs(G(course_bgmk_1) - G(course_bgmk_2)) < 0.5) {
+    if ((stage_status == 1.0 || stage_status == 2.0) && std::fabs(wrap180(G(course_ga_1) - G(course_ga_2))) < 0.5 && std::fabs(wrap180(G(course_bgmk_1) - G(course_bgmk_2))) < 0.5) {
       double num = find_empty();
       put(num, PH(NAV, "TKS_ready"), 2.0);
       double crs = std::floor(G(course_ga_1) + 0.5);
@@ -2207,13 +2208,13 @@ double checklist_6() {
       stage_status = 1.0;
       speak_timer = 2.0;
     }
-    if (stage_status == 1.0 && G(mars_on) != 1.0 && (std::fabs(G(course_mk_1) - G(course_ga_1)) > 3.0 || std::fabs(G(course_mk_2) - G(course_ga_2)) > 3.0)) {
+    if (stage_status == 1.0 && G(mars_on) != 1.0 && (std::fabs(wrap180(G(course_mk_1) - G(course_ga_1))) > 3.0 || std::fabs(wrap180(G(course_mk_2) - G(course_ga_2))) > 3.0)) {
       double num = find_empty();
       put(num, PHF(NAV, 5), 1.0);
       speak_timer = 1.0;
       stage_status = 2.0;
     }
-    if ((stage_status == 1.0 || stage_status == 2.0) && std::fabs(G(course_mk_1) - G(course_ga_1)) < 3.0 && std::fabs(G(course_mk_2) - G(course_ga_2)) < 3.0) {
+    if ((stage_status == 1.0 || stage_status == 2.0) && std::fabs(wrap180(G(course_mk_1) - G(course_ga_1))) < 3.0 && std::fabs(wrap180(G(course_mk_2) - G(course_ga_2))) < 3.0) {
       double num = find_empty();
       put(num, PH(NAV, "TKS_aligned"), 5.0);
       speak_timer = 6.0;

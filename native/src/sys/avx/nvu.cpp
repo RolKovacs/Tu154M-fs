@@ -105,7 +105,8 @@ static void update(double passed) {
   set(D_lights_change_ch_o, std::fmax(b2i(get(D_nvu_nvu_changing_ort) == 1) * lamps_brt, test_btn));
   double knob = get(D_gauges_misc_compas_knob);
   set(D_gauges_misc_compas_small_needle, knob);
-  set(D_gauges_misc_compas_big_needle, knob * 36);
+  { double big = std::fmod(knob * 36, 360.0); if (big > 180) big -= 360; else if (big < -180) big += 360;
+    set(D_gauges_misc_compas_big_needle, big); }
   double ma = get(D_gauges_console_map_angle);
   while (ma > 360) ma -= 360;
   while (ma < 0) ma += 360;
@@ -446,6 +447,13 @@ NvuScreen &nvu_plan_edit() { return gNvu; }
 void nvu_plan_changed() { nvu::navplan_changed = true; nvu::invalidate_map(); }
 void nvu_plan_redraw() { nvu::invalidate_map(); }
 
+}
+}
+
+namespace t154 {
+void nvu_sync_wind(double spd_kmh, double course_deg) {
+  avx::nvu::logic::diss_wind_speed = (spd_kmh < 0 ? 0 : (spd_kmh > 1080 ? 1080 : spd_kmh)) / 3.6;
+  avx::nvu::logic::diss_wind_dir = course_deg - get(D_tks_course_gpk);
 }
 }
 

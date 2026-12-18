@@ -51,6 +51,7 @@ void update() {
   double rd = rs - rs2;
   if (rd > 180) rd -= 360; else if (rd < -180) rd += 360;
   rs2 += rd * passed * 8;
+  if (rs2 > 180) rs2 -= 360; else if (rs2 < -180) rs2 += 360;
   ps2 += (ps - ps2) * passed * 8;
   double flag = b2i(power_timer < 20 || std::fabs(ire) + std::fabs(ipe) + std::fabs(pr) + std::fabs(pp) > 5);
   if (G(D_tu154b2_crew_ismaster) != 1) { P(D_gauges_ahz_pitch_C, ps2); P(D_gauges_ahz_roll_C, rs2); P(D_gauges_ahz_ahz_flag_C, flag); }

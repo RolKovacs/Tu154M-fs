@@ -40,6 +40,7 @@ static void upd(const Ids &I, St &s) {
       while (d > 180) d -= 360;
       while (d < -180) d += 360;
       s.act[k] += d * passed * 2;
+      if (s.act[k] > 180) s.act[k] -= 360; else if (s.act[k] < -180) s.act[k] += 360;
     }
   }
   if (MASTER) { P(I.b1, s.act[0]); P(I.b2, s.act[1]); P(D_simc_radio_compass_adf1, s.act[2]); P(D_simc_radio_compass_adf2, s.act[3]); }

@@ -3,7 +3,9 @@
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const HERE = __dirname, TOOLS = path.join(HERE, '..', '..');
 const [sim, cfg, ...fxDirs] = process.argv.slice(2);
-if (!['2020', '2024'].includes(sim) || !cfg || !fxDirs.length) { console.log('usage: apply_lights_155.js <2020|2024> <systems.cfg> <effects dir>...'); process.exit(2); }
+if (!['2020', '2024'].includes(sim) || !cfg || !fxDirs.length) { console.log('usage: apply_lights_155.js 2024 <systems.cfg> <effects dir>...'); process.exit(2); }
+if (sim === '2020') { console.log('MSFS 2020 keeps the RC-40 lights (18/12) - nothing done'); process.exit(5); }
+const SKIP_NAMES = new Set(['beacon_top', 'beacon_belly']), SKIP_FX = new Set(['t154_beacon.fx']);
 
 const SRC = fs.readFileSync(path.join(HERE, 'lightdefs_155.cfg'), 'utf8').split(/\r?\n/).filter(l => /^lightdef\.\d+\s*=/.test(l));
 const field = (l, k) => { const m = l.match(new RegExp('#' + k + ':([^#]*)')) || l.match(new RegExp('=\\s*' + k + ':([^#]*)')); return m ? m[1].trim() : null; };
@@ -11,6 +13,7 @@ const setField = (l, k, v) => l.replace(new RegExp('(#' + k + ':)[^#]*'), '$1' +
 const want = new Map();
 for (let l of SRC) {
   let name = field(l, 'Name');
+  if (SKIP_NAMES.has(name)) continue;
   if (/^nav_wingtip_white_[LR]$/.test(name)) l = setField(l, 'PotentiometerIndex', name.endsWith('L') ? '70' : '71');
   const ins = name.match(/^wing_insp_([LR])(\d)$/);
   if (ins) {
@@ -42,7 +45,7 @@ fs.writeFileSync(cfg, text);
 console.log(`${cfg}: ${changed} of ${want.size} lightdefs updated`);
 
 const os = require('os');
-const FX = fs.readdirSync(path.join(HERE, 'effects')).filter(f => /\.fx$/i.test(f));
+const FX = fs.readdirSync(path.join(HERE, 'effects')).filter(f => /\.fx$/i.test(f) && !SKIP_FX.has(f.toLowerCase()));
 let srcDir = path.join(HERE, 'effects');
 if (sim === '2020') {
   srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fx155_'));

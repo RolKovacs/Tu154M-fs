@@ -11,7 +11,7 @@
 #include "../../core/core_int.h"
 
 namespace t154 {
-namespace inst { namespace pkp { void erect(); } namespace mgv { void erect(); } }
+namespace inst { namespace pkp { void erect(); } namespace mgv { void erect(); } namespace bgmk { void align(); } }
 namespace apu_logic { void snap(bool run, double bleed); }
 namespace apu_panel { void snap(); }
 namespace kskv_bleed { void snap_valves(double v); }
@@ -67,6 +67,7 @@ static const XtItem XT[] = {
   {"sim/custom/gauges/eng/eng2_temp_ctrl", 0, 1}, {"sim/custom/gauges/eng/eng3_temp_ctrl", 0, 1}, {"sim/custom/b2/vvr_1", 0, 1},
   {"sim/custom/b2/vvr_2", 0, 1}, {"sim/custom/b2/art", 0, 1}, {"sim/custom/gauges/eng/vibro_pwr1", 0, 1},
   {"sim/custom/gauges/eng/vibro_pwr2", 0, 1}, {"sim/custom/gauges/eng/vibro_pwr3", 0, 1}, {"tu154b2/custom/kontur/srpbz", 0, NAN},
+  {"sim/custom/switchers/console/busters_cap_new", 1, 0},
 };
 static const int XTN = sizeof XT / sizeof XT[0];
 static R XTR[XTN];
@@ -295,6 +296,7 @@ static void build(int kind) {
       apu_off();
       kskv_bleed::snap_valves(1);
       tks_state.s(1); inst::pkp::erect(); inst::mgv::erect();
+      inst::bgmk::align();
     };
     s->each = [](double t) { if (t < 2.5) engines_force_idle(); };
     s->cond = [](double t) { return t > 3 && n_running() == 3; };

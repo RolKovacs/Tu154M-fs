@@ -147,7 +147,7 @@ static void upd(const Ids &I, St &s) {
     if (power) {
       P(I.cplank, s.vpl); P(I.gsplank, s.hpl); P(I.pkp_obs, s.obs_actual); P(I.gs_flag, gs_flag); P(I.crs_flag, course_flag);
       P(I.slip, s.slip_ang_act); P(I.obs_flag, obs_flg); P(I.helper, zk);
-    }
+    } else if (G(I.helper) != zk) P(I.helper, zk);
     P(I.obs, std::floor(s.obs_now + 0.4));
     P(I.main_flag, ks_flag);
     P(I.obs_knob, kn);

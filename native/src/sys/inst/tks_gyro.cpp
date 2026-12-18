@@ -175,14 +175,26 @@ void update() {
   double corr_turn = G(D_switchers_ovhd_tks_course_set) * 3;
   double lat_now = latitude();
   double R = yaw_rate();
+  const double true_now = true_psi();
+  bool ext_turn = false;
+  double hd_rate = 0;
+  if (passed > 0 && passed < 1) {
+    double dh = true_now - true_psi_prev;
+    if (dh > 180) dh -= 360; else if (dh < -180) dh += 360;
+    hd_rate = dh / passed;
+    const double ph = ac_roll() * M_PI / 180, th = ac_pitch() * M_PI / 180;
+    const double body_hd = std::fabs(std::cos(th)) > 0.05 ? (R * std::cos(ph) + pitch_rate() * std::sin(ph)) / std::cos(th) : hd_rate;
+    ext_turn = pushback() == 1 || std::fabs(hd_rate - body_hd) > 0.5;
+    if (ext_turn) R = hd_rate;
+  }
   if (std::fabs(R) > 0.15) { vk_timer += passed; if (vk_timer > vk_timout) vk_timer = vk_timout; }
   else if (std::fabs(R) < 0.15 && vk_timer > 0) { vk_timer -= passed; if (vk_timer < 0) vk_timer = 0; }
   double vk = b2i(vk_timer < vk_timout / 2);
   double temp_out = G(D_bleed_cockpit_temp) * 3 / 4 + oat() / 4;
   double Q = pitch_rate(), thet = ac_pitch(), phi = ac_roll(), head_rate_ga = 0, true_head = true_psi();
-  if (passed != 0 && pushback() == 1) R = (true_head - true_psi_prev) / passed;
   true_psi_prev = true_head;
-  if (thet != 90 && thet != -90) head_rate_ga = (R * std::cos(phi * M_PI / 180) + Q * std::sin(phi * M_PI / 180)) / std::cos(thet * M_PI / 180);
+  if (ext_turn) head_rate_ga = hd_rate;
+  else if (thet != 90 && thet != -90) head_rate_ga = (R * std::cos(phi * M_PI / 180) + Q * std::sin(phi * M_PI / 180)) / std::cos(thet * M_PI / 180);
   double w_earth = 360 * std::sin(lat_now * M_PI / 180) / 86164;
   double gs = g_side(), gn = g_nrml(), ga = g_axil();
   double a_side = std::cos(phi * M_PI / 180) * gs * 9.81 + std::sin(phi * M_PI / 180) * gn * 9.81;

@@ -1,6 +1,7 @@
 #include <cmath>
 #include "../../core/t154.h"
 #include "../anim/env_util.h"
+#include "../../core/core_int.h"
 
 namespace t154 { namespace antiice_logic {
 using namespace env;
@@ -116,6 +117,13 @@ static void update() {
   const double rate_ctr = 1690 / ((temp3 > 0.1 ? temp3 : 0.1) + 0.06897);
   const double rate_rest = 1690 / ((temp4 > 0.1 ? temp4 : 0.1) + 0.06897);
 
+  static double prev_fail[3] = {0, 0, 0};
+  const double fails[3] = {sim(FAIL_PITOT1), sim(FAIL_PITOT2), sim(FAIL_PITOT3)};
+  double *const probe_t[3] = {&ppd_temp_1, &ppd_temp_2, &ppd_temp_3};
+  for (int i = 0; i < 3; i++) {
+    if (prev_fail[i] == 6 && fails[i] != 6) *probe_t[i] = out_term;
+    prev_fail[i] = fails[i];
+  }
   const double pitot_sw_1 = bool2int(get(D_switchers_ovhd_pitot_heat_1) > 0 && sim(FAIL_PITOT1) != 6 && power27_L);
   const double pitot_sw_2 = bool2int(get(D_switchers_ovhd_pitot_heat_2) > 0 && sim(FAIL_PITOT2) != 6 && power27_R);
   const double pitot_sw_3 = bool2int(get(D_switchers_ovhd_pitot_heat_3) > 0 && sim(FAIL_PITOT3) != 6 && power27_L);
@@ -143,6 +151,15 @@ static void update() {
   sim_puti("sim/cockpit2/ice/ice_pitot_heat_on_pilot", bool2int(ppd_temp_1 > 1));
   sim_puti("sim/cockpit2/ice/ice_pitot_heat_on_standby", bool2int(ppd_temp_2 > 1));
   sim_puti("sim/cockpit2/ice/ice_pitot_heat_on_copilot", bool2int(ppd_temp_3 > 1));
+#ifdef _MSFS_WASM
+  static double pitot_sync_t = 0;
+  pitot_sync_t += passed;
+  if (pitot_sync_t >= 1) {
+    pitot_sync_t = 0;
+    const bool want = ppd_temp_1 > 1 || ppd_temp_2 > 1 || ppd_temp_3 > 1;
+    if ((plat::calc_num("(A:PITOT HEAT, bool)") > 0.5) != want) plat::calc(want ? "1 (>K:PITOT_HEAT_SET)" : "0 (>K:PITOT_HEAT_SET)");
+  }
+#endif
   if (ppd_temp_1 > 97) sim_puti(FAIL_PITOT1, 6);
   if (ppd_temp_2 > 98) sim_puti(FAIL_PITOT2, 6);
   if (ppd_temp_3 > 95) sim_puti(FAIL_PITOT3, 6);

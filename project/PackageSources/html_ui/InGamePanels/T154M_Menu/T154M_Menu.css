@@ -338,3 +338,4 @@ body.desk ingamepanel-t154m { width: 100%; height: 100%; }
 .t-kpis { margin-right: 28px; }
 @font-face { font-family: "T154Inter"; src: url("./Inter-SemiBold.ttf"); }
 .chk, .chk button, .chk div, .chk span { font-family: "T154Inter", "Roboto", sans-serif; }
+#app.t-app { transform-origin: 0 0; }

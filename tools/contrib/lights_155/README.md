@@ -22,3 +22,6 @@ Integration notes (see the PR):
   switch (59) drives the lights on the left side.
 - MSFS 2020 gets the same per-simulator scaling as the rest of the 2020 package (`tools/fx2020.js`,
   `tools/fx_ext_tune.js`). The 2020 overhead floods stay at Intensity 2.7.
+
+18/12: applied to MSFS 2024 only. MSFS 2020 keeps the RC-40 lights, and both simulators keep the RC-40 beacons
+(`beacon_top` / `beacon_belly` and `T154_Beacon.fx` are skipped by `apply_lights_155.js`; the contributed files stay here).

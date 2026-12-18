@@ -30,7 +30,7 @@
     ACFT_VOL: 60, CREW_VO: 61, EFB_VOL: 62, CALLOUT_VOL: 63, VOICE_LANG: 64, EFB_LANG: 80, FAIL_LEVEL: 81, SAVE_CFG: 82, P2D: 90, CHK: 97 };
 
   const PREF_KEY = "T154M_MENU_PREFS";
-  const P = { units: "kg", accent: 0, tab: "p2d", hdr: 1 };
+  const P = { units: "kg", accent: 0, tab: "p2d", hdr: 1, ts: 0 };
   function loadPrefs() {
     let s = null;
     try { if (typeof GetStoredData === "function") s = GetStoredData(PREF_KEY); } catch (e) { }
@@ -274,6 +274,7 @@
     document.addEventListener("mouseleave", () => { const a = document.activeElement; if (a && a.tagName === "INPUT") a.blur(); });
     window.addEventListener("blur", () => { const a = document.activeElement; if (a && a.tagName === "INPUT") a.blur(); });
     segPick("voice", "data-v", (v) => B.cmd(C.VOICE_LANG, +v));
+    segPick("tscale", "data-t", (t) => { P.ts = Number(t) || 0; savePrefs(); applyScale(); render(); });
     segPick("units", "data-u", (u) => { P.units = u; savePrefs(); render(); });
     segPick("sdef", "data-d", (d) => B.cmd(C.STARTUP_DEFAULT, +d));
     segPick("efblang", "data-l", (l) => B.cmd(C.EFB_LANG, +l));
@@ -395,7 +396,7 @@
     if (document.activeElement !== $("fltno")) { const f = unpackFlt(S.ST_FLTNO); if ($("fltno").value !== f) $("fltno").value = f; }
     renderVols();
     segShow("voice", "data-v", S.ST_VOICE_LANG);
-    segShow("units", "data-u", P.units);
+    segShow("units", "data-u", P.units); segShow("tscale", "data-t", P.ts || 0);
     segShow("sdef", "data-d", S.ST_STARTUP_DEFAULT);
     segShow("efblang", "data-l", S.ST_EFB_LANG);
     segShow("fails", "data-f", S.ST_FAIL_LEVEL);
@@ -443,7 +444,19 @@
     lastSz = k;
     a.classList.toggle("w-narrow", w < 560); a.classList.toggle("w-tiny", w < 400); a.classList.toggle("h-short", h < 520);
   }
-  function refresh() { readAll(); layout(); render(); }
+  let lastScale = 0;
+  function applyScale() {
+    const a = $("app"); if (!a) return;
+    const hgt = window.innerHeight || 0;
+    let s = P.ts > 0 ? P.ts / 100 : (hgt > 600 ? hgt / 1080 : 1);
+    s = Math.max(1, Math.min(3, Math.round(s * 100) / 100));
+    if (s === lastScale) return;
+    lastScale = s; lastSz = "";
+    a.style.flex = "0 0 auto";
+    a.style.width = (100 / s) + "%"; a.style.height = (100 / s) + "%";
+    a.style.transform = s === 1 ? "" : "scale(" + s + ")";
+  }
+  function refresh() { readAll(); applyScale(); layout(); render(); }
 
   let started = false;
   function start() {

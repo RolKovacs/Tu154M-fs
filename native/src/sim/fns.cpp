@@ -655,6 +655,12 @@ void hw_reverse(int v) {
 }
 void hw_throttle_cut() { rev_set(false, "throttle cut"); hw_throttle_key(-1, 0); }
 void hw_gear(int req) { GR.req = req; }
+double sync_thr_get(int e) { return (e >= 0 && e < 3) ? gHW[e] : 0; }
+void sync_thr_set(int e, double v) { if (e >= 0 && e < 3) hw_throttle_key(e, v); }
+double sync_rev_get() { return gRev ? 1 : 0; }
+void sync_rev_set(double v) { rev_set(v > 0.5, "crew sync"); }
+double sync_brake_get(int s) { return (s >= 0 && s < 2) ? gPedal[s] : 0; }
+void sync_brake_set(int s, double v) { if (s >= 0 && s < 2) gPedal[s] = clampd(v, 0, 1); }
 void tcas_traffic(const Traffic *t, int n) {
   double ox, oz, oalt = ALT.get();
   world_to_local(LAT.get(), LON.get(), ox, oz);

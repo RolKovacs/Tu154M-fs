@@ -211,6 +211,11 @@ void hw_yoke_hold(int ch, int dir) {
   absu_servo::g_hold_until[ch] = run_time() + absu_servo::kHoldWin;
 }
 double steer_kbd() { return absu_servo::g_steer_kbd; }
+double sync_yoke_get(int a) { return (a >= 0 && a < 3) ? absu_servo::pilot(a) : 0; }
+void sync_yoke_set(int a, double v) {
+  if (a < 0 || a > 2) return;
+  absu_servo::g_kbd[a] = absu_servo::clamp1(v) - absu_servo::g_sign[a] * absu_servo::g_raw[a];
+}
 void hw_rudder_half(int side, double sv) {
   static double half[2] = {0, 0};
   static bool full = false;

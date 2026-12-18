@@ -3,10 +3,13 @@ namespace t154 { namespace inst { namespace ush3 {
 static bool notLoaded; static double start_timer, cm, ca, cpu;
 void init() { notLoaded = true; start_timer = 0; cm = G(D_tks_course_ga_1); ca = G(D_tks_course_ga_2); cpu = cm; }
 static void chase(double &c, double tgt, double passed) {
+  if (!std::isfinite(tgt)) return;
+  if (!std::isfinite(c) || std::fabs(c) > 720) c = tgt;
   double d = c - tgt;
   while (d > 180) d -= 360;
   while (d < -180) d += 360;
   if (d > 1) c -= passed * 30; else if (d < -1) c += passed * 30; else c -= d * passed * 20;
+  if (c > 180) c -= 360; else if (c < -180) c += 360;
 }
 void update() {
   double passed = dt();
@@ -26,6 +29,7 @@ void update() {
       while (d > 180) d -= 360;
       while (d < -180) d += 360;
       if (d > 1) cpu -= passed * 30; else if (d < -1) cpu += passed * 30; else cpu -= d * passed * 20;
+      if (cpu > 180) cpu -= 360; else if (cpu < -180) cpu += 360;
       P(D_gauges_compas_big_true_course_needle, cpu);
     } else cpu = G(D_gauges_compas_big_true_course_needle);
     double mode = G(D_switchers_ovhd_tks_mode);
