@@ -3,6 +3,7 @@
 #include <cmath>
 
 namespace t154 {
+namespace inst { namespace achs1 { double sync_mode(int n, int which); void sync_set_mode(int n, int which, double v); } }
 namespace misc {
 namespace crew_sync {
 
@@ -37,6 +38,33 @@ static void wind_s(int i, double v) {
   else nvu_sync_wind(get(D_nvu_diss_wind_spd), v);
 }
 
+static const D kVbe[6] = {D_gauges_alt_vbe_press_left, D_gauges_alt_vbe_flightlevel_left, D_gauges_alt_vbe_mode_left,
+                          D_gauges_alt_vbe_press_right, D_gauges_alt_vbe_flightlevel_right, D_gauges_alt_vbe_mode_right};
+static double vbe_g(int i) { return get(kVbe[i]); }
+static void vbe_s(int i, double v) {
+  const int k = i % 3;
+  if (k == 0) v = v < 700 ? 700 : (v > 1080 ? 1080 : v);
+  else if (k == 1) v = v < 0 ? 0 : (v > 13000 ? 13000 : v);
+  else v = v > 0.5 ? 1 : 0;
+  set(kVbe[i], v);
+}
+static double pkp_g(int) { return get(D_switchers_airbleed_ground_cond_on_cap); }
+static void pkp_s(int, double v) { set(D_switchers_airbleed_ground_cond_on_cap, v < 0 ? 0 : (v > 10 ? 10 : v)); }
+static double clk_g(int i) { return inst::achs1::sync_mode(i >> 1, i & 1); }
+static void clk_s(int i, double v) { inst::achs1::sync_set_mode(i >> 1, i & 1, v); }
+static const char *const kMix = "sim/cockpit2/engine/actuators/mixture_ratio";
+static const char *const kMixLv[3] = {"T154W_sim_cockpit2_engine_actuators_mixture_ratio_0",
+                                      "T154W_sim_cockpit2_engine_actuators_mixture_ratio_1",
+                                      "T154W_sim_cockpit2_engine_actuators_mixture_ratio_2"};
+static int mix_lv[3] = {-1, -1, -1};
+static double stop_g(int e) { return sim(kMix, e); }
+static void stop_s(int e, double v) {
+  v = v < 0 ? 0 : (v > 1 ? 1 : v);
+  sim_set(kMix, v, e);
+  if (mix_lv[e] < 0) mix_lv[e] = lvar_id(kMixLv[e]);
+  lvar_set(mix_lv[e], v);
+}
+
 static Ch C[] = {
   {"T154_SYNC_PITCH", yoke_g, yoke_s, 0, 0.002}, {"T154_SYNC_ROLL", yoke_g, yoke_s, 1, 0.002},
   {"T154_SYNC_YAW", yoke_g, yoke_s, 2, 0.002},
@@ -52,6 +80,16 @@ static Ch C[] = {
   {"T154_SYNC_NVU_ZPU1", nvu_g, nvu_s, 8, 0.05}, {"T154_SYNC_NVU_ZPU2", nvu_g, nvu_s, 9, 0.05},
   {"T154_SYNC_NVU_ACTIVE", nvu_g, nvu_s, 10, 0.5},
   {"T154_SYNC_NVU_WIND_SPD", wind_g, wind_s, 0, 0.5}, {"T154_SYNC_NVU_WIND_DIR", wind_g, wind_s, 1, 0.5},
+  {"T154_SYNC_VBE_L_PRESS", vbe_g, vbe_s, 0, 0.5}, {"T154_SYNC_VBE_L_ALT", vbe_g, vbe_s, 1, 1},
+  {"T154_SYNC_VBE_L_FT", vbe_g, vbe_s, 2, 0.5},
+  {"T154_SYNC_VBE_R_PRESS", vbe_g, vbe_s, 3, 0.5}, {"T154_SYNC_VBE_R_ALT", vbe_g, vbe_s, 4, 1},
+  {"T154_SYNC_VBE_R_FT", vbe_g, vbe_s, 5, 0.5},
+  {"T154_SYNC_PKP_LIGHT", pkp_g, pkp_s, 0, 0.05},
+  {"T154_SYNC_CLOCK1_FLIGHT", clk_g, clk_s, 0, 0.5}, {"T154_SYNC_CLOCK1_CHRONO", clk_g, clk_s, 1, 0.5},
+  {"T154_SYNC_CLOCK2_FLIGHT", clk_g, clk_s, 2, 0.5}, {"T154_SYNC_CLOCK2_CHRONO", clk_g, clk_s, 3, 0.5},
+  {"T154_SYNC_CLOCK3_FLIGHT", clk_g, clk_s, 4, 0.5}, {"T154_SYNC_CLOCK3_CHRONO", clk_g, clk_s, 5, 0.5},
+  {"T154_SYNC_STOP_1", stop_g, stop_s, 0, 0.01}, {"T154_SYNC_STOP_2", stop_g, stop_s, 1, 0.01},
+  {"T154_SYNC_STOP_3", stop_g, stop_s, 2, 0.01},
 };
 
 static void init() {

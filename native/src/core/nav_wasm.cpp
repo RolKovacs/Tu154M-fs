@@ -226,18 +226,11 @@ void list_work(double budget_ms) {
 }
 
 void add(DWORD def, const char *f) { SimConnect_AddToFacilityDefinition(handle(), def, f); }
-#ifdef T154_MSFS2020
 const char *const kLegF[] = {"TYPE", "FIX_ICAO", "FIX_REGION", "FIX_TYPE", "FIX_LATITUDE", "FIX_LONGITUDE", "FLY_OVER", "DISTANCE_MINUTE",
                              "TRUE_DEGREE", "TURN_DIRECTION", "ORIGIN_ICAO", "ORIGIN_REGION", "ORIGIN_TYPE", "ORIGIN_LATITUDE",
                              "ORIGIN_LONGITUDE", "THETA", "RHO", "COURSE", "ROUTE_DISTANCE", "APPROACH_ALT_DESC", "ALTITUDE1", "ALTITUDE2",
                              "SPEED_LIMIT", "VERTICAL_ANGLE", "ARC_CENTER_FIX_ICAO", "ARC_CENTER_FIX_REGION", "ARC_CENTER_FIX_LATITUDE",
                              "ARC_CENTER_FIX_LONGITUDE", "RADIUS", "IS_IAF", "IS_IF", "IS_FAF", "IS_MAP", nullptr};
-#else
-const char *const kLegF[] = {"TYPE", "FIX_ICAO", "FIX_REGION", "FIX_TYPE", "FLY_OVER", "DISTANCE_MINUTE", "TRUE_DEGREE", "TURN_DIRECTION",
-                             "ORIGIN_ICAO", "ORIGIN_REGION", "ORIGIN_TYPE", "THETA", "RHO", "COURSE", "ROUTE_DISTANCE", "APPROACH_ALT_DESC",
-                             "ALTITUDE1", "ALTITUDE2", "SPEED_LIMIT", "VERTICAL_ANGLE", "ARC_CENTER_FIX_ICAO", "ARC_CENTER_FIX_REGION",
-                             "RADIUS", "IS_IAF", "IS_IF", "IS_FAF", "IS_MAP", nullptr};
-#endif
 void legs(const char *child) {
   char b[64];
   snprintf(b, sizeof b, "OPEN %s", child); add(DEF_APT, b);
@@ -328,17 +321,11 @@ struct AptData {
 enum { CK_DEP, CK_ARR, CK_APP, CK_RWT, CK_ENT, CK_APT };
 Leg read_leg(Rd &r) {
   Leg l;
-#ifdef T154_MSFS2020
   l.type = r.i32(); l.fix = r.str(8); l.freg = r.str(8); l.ftype = r.i32(); l.flat = r.f64(); l.flon = r.f64();
   l.flyover = r.i32(); l.distMin = r.i32(); l.trueDeg = r.i32(); l.turn = r.i32();
   l.orig = r.str(8); l.oreg = r.str(8); l.otype = r.i32(); l.olat = r.f64(); l.olon = r.f64();
   l.theta = r.f32(); l.rho = r.f32(); l.course = r.f32(); l.dist = r.f32(); l.altDesc = r.i32();
   l.alt1 = r.f32(); l.alt2 = r.f32(); l.spd = r.f32(); l.vang = r.f32(); l.ctr = r.str(8); l.creg = r.str(8); l.clat = r.f64(); l.clon = r.f64();
-#else
-  l.type = r.i32(); l.fix = r.str(8); l.freg = r.str(8); l.ftype = r.i32(); l.flyover = r.i32(); l.distMin = r.i32(); l.trueDeg = r.i32(); l.turn = r.i32();
-  l.orig = r.str(8); l.oreg = r.str(8); l.otype = r.i32(); l.theta = r.f32(); l.rho = r.f32(); l.course = r.f32(); l.dist = r.f32(); l.altDesc = r.i32();
-  l.alt1 = r.f32(); l.alt2 = r.f32(); l.spd = r.f32(); l.vang = r.f32(); l.ctr = r.str(8); l.creg = r.str(8);
-#endif
   l.radius = (r.e - r.p) >= 20 ? r.f32() : 0.f;
   l.iaf = r.i32(); l.iff = r.i32(); l.faf = r.i32(); l.map = r.i32();
   return l;
@@ -488,15 +475,17 @@ void dest(double lat, double lon, double brg, double dist_m, double *ola, double
   double l2 = l1 + std::atan2(std::sin(b) * std::sin(d) * std::cos(p1), std::cos(d) - std::sin(p1) * std::sin(p2));
   *ola = p2 * 180 / M_PI; *olo = std::remainder(l2 * 180 / M_PI, 360.0);
 }
-#ifdef T154_MSFS2020
-int proc_fixes_to_navdb(const AptData &A) {
+int proc_fixes_text(const AptData &A, std::string &o) {
   int n = 0;
-  auto one = [&](const std::string &id, const std::string &reg, double la, double lo) {
-    if (id.empty() || (id.size() >= 3 && id[0] == 'R' && id[1] == 'W' && isdigit((unsigned char)id[2]))) return;
-    navdb::add_proc_fix(id.c_str(), reg.c_str(), la, lo); n++;
+  std::unordered_set<std::string> done;
+  auto one = [&](const std::string &id, const std::string &reg, double la, double lo, int type) {
+    if (id.empty() || type == 'A' || (id.size() >= 3 && id[0] == 'R' && id[1] == 'W' && isdigit((unsigned char)id[2]))) return;
+    if (!(la >= -90 && la <= 90 && lo >= -180 && lo <= 180) || (la == 0 && lo == 0)) return;
+    if (!done.insert(key3(id.c_str(), la, lo)).second) return;
+    appf(o, "FIXPOS:%s,%s,%.8f,%.8f;\n", id.c_str(), reg.c_str(), la, lo); n++;
   };
   auto legs = [&](const std::vector<Leg> &v) {
-    for (const Leg &l : v) { one(l.fix, l.freg, l.flat, l.flon); one(l.orig, l.oreg, l.olat, l.olon); one(l.ctr, l.creg, l.clat, l.clon); }
+    for (const Leg &l : v) { one(l.fix, l.freg, l.flat, l.flon, l.ftype); one(l.orig, l.oreg, l.olat, l.olon, l.otype); one(l.ctr, l.creg, l.clat, l.clon, 0); }
   };
   for (const AptData::Proc &p : A.procs) {
     legs(p.main.legs); legs(p.main.missed);
@@ -506,7 +495,6 @@ int proc_fixes_to_navdb(const AptData &A) {
   }
   return n;
 }
-#endif
 std::string cifp_text(const AptData &A) {
   std::string o;
   for (const Rwy &w : A.rwy) {
@@ -708,9 +696,8 @@ bool job_step(Job &j) {
     CifpSlot &s = g_cifp[j.a];
     if (j.apt->have) {
       s.st = 1; s.txt = cifp_text(*j.apt);
-#ifdef T154_MSFS2020
-      log("native: MSFS 2020 procedure fix positions for %s: %d leg fixes checked against navdb", j.a.c_str(), proc_fixes_to_navdb(*j.apt));
-#endif
+      const int nfp = proc_fixes_text(*j.apt, s.txt);
+      log("native: procedure fix positions: %d", nfp);
       log("native: airport procedures fetched on demand: %d runways, %d procedures, %.2f s", (int)j.apt->rwy.size(), (int)j.apt->procs.size(), now_s() - j.t0);
     } else { s.st = 2; log("native: airport procedures: no such airport in the sim (%.2f s)", now_s() - j.t0); }
     return true;

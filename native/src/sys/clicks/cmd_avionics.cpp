@@ -248,7 +248,6 @@ static void menu_sel(int cur) {
     case 16: M.menu = false; break;
   }
 }
-static void wxr_range(int d);
 static void mfd_key_base(const char *k) {
   if (get(a_show_gns) != 4) return;
   log("MFD key %s (on %d boot %.0f ack %d page %d inset %d wx %.0f menu %d)", k, (int)M.on, M.boot, (int)M.boot_ack, M.page, (int)M.inset, get(m_wx), (int)M.menu);
@@ -302,7 +301,6 @@ static void mfd_key_base(const char *k) {
   } else if (up || down) {
     int d = up ? 1 : -1;
     if (M.page == MFD_FPL) { M.fpl_auto = false; M.fpl_top = M.fpl_top - d < 1 ? 1 : M.fpl_top - d; }
-    else if (get(m_wx) == 1) wxr_range(d);
     else set(m_rng, clampd(get(m_rng) + d, 0, MFD_RANGES_N - 1));
   } else if (sel) {
     if (M.page == MFD_PLAN) { plan_reset(); step_plan(0); }
@@ -520,11 +518,6 @@ HND(wxr_cmd) {
   (void)duration;
   WxCmd *c = (WxCmd *)ud;
   if (phase == 0 && (c->any || get(w_kav_mode) == 1)) c->fn();
-}
-static void wxr_range(int d) {
-  if (get(w_kav_mode) != 1) return;
-  if (d > 0) set(w_range, std::fmin(5, get(w_range) + 1));
-  else set(w_range, std::fmax(0, get(w_range) - 1));
 }
 static void wx_model_cycle() { set(w_model, 0); }
 static void wx_mode_up() { set(w_mode, std::fmin(5, get(w_mode) + 1)); }

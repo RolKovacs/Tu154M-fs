@@ -1906,9 +1906,9 @@ tu154b2/custom/reg/s9,dref,,T154_reg_s9,r,-99,99,,vis,74,gtn750_knots:8107 gtn75
 tu154b2/custom/reg/shift,dref,,T154_reg_shift,r,0,1,,anim,1,gtn750_knots:6622
 tu154b2/custom/rotary/console/wind_set,dref,,T154_rotary_console_wind_set,rw,-90,90,,anim|manip:drag_axis,2,cockpit_1_RUS:173714 tu154_cockpit:21871
 tu154b2/custom/rotary/ovhd/nav_1_left,dref,,T154_rotary_ovhd_nav_1_left,rw,-50,60,,anim|manip:drag_axis,2,cockpit_1_RUS:174490 tu154_cockpit:23016
-tu154b2/custom/rotary/ovhd/nav_1_right,dref,,T154_rotary_ovhd_nav_1_right,r,0,1,,anim,1,cockpit_1_RUS:174496
+tu154b2/custom/rotary/ovhd/nav_1_right,dref,,T154_rotary_ovhd_nav_1_right,rw,-50,60,,anim,1,cockpit_1_RUS:174496
 tu154b2/custom/rotary/ovhd/nav_2_left,dref,,T154_rotary_ovhd_nav_2_left,rw,-50,60,,anim|manip:drag_axis,2,cockpit_1_RUS:174502 tu154_cockpit:23037
-tu154b2/custom/rotary/ovhd/nav_2_right,dref,,T154_rotary_ovhd_nav_2_right,r,0,1,,anim,1,cockpit_1_RUS:174508
+tu154b2/custom/rotary/ovhd/nav_2_right,dref,,T154_rotary_ovhd_nav_2_right,rw,-50,60,,anim,1,cockpit_1_RUS:174508
 tu154b2/custom/rotary/ovhd/tks_lat_set,dref,,T154_rotary_ovhd_tks_lat_set,rw,-90,90,,anim|manip:drag_axis,3,cockpit_1_RUS:173483 tks_scale_RUS:67 tu154_cockpit:21844
 tu154b2/custom/rotary/ovhd/vhf_1_left,dref,,T154_rotary_ovhd_vhf_1_left,r,0,1,,anim,1,cockpit_1_RUS:169719
 tu154b2/custom/rotary/ovhd/vhf_1_right,dref,,T154_rotary_ovhd_vhf_1_right,r,0,1,,anim,1,cockpit_1_RUS:169725

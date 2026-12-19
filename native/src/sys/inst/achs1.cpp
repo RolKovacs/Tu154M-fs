@@ -71,4 +71,14 @@ void update() {
   }
 }
 
+double sync_mode(int n, int which) { const Clk &k = c[n]; return which ? k.sec_mode : k.flight_mode; }
+void sync_set_mode(int n, int which, double v) {
+  Clk &k = c[n];
+  const int m = v < 0.5 ? 0 : (v < 1.5 ? 1 : 2);
+  int &cur = which ? k.sec_mode : k.flight_mode;
+  if (m == cur) return;
+  if (m == 1) (which ? k.start_sec : k.start_flight) = run();
+  cur = m;
+}
+
 }}}

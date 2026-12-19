@@ -1,9 +1,11 @@
 #include "../engines/eng_util.h"
 
+namespace t154 { double n2_cockpit_pct(double sim_n2); }
 namespace t154 { namespace start_logic {
 using namespace eu;
 
 static const double START_SEQ_TIME = 56, RPM_FOR_FUEL_IN = 16, RPM_APD_OFF = 34;
+static const double N2_STARTER_OFF_GAUGE = 42;
 static const Pt eng_start_press_t[] = {{-100000, 0.0}, {0, 0}, {70, 0.35}, {83, 1.05}, {100, 1.3}, {1000000000, 110}};
 static const Pt fuel_table[] = {{-100, 0}, {16, 0.35}, {30, 0.35}, {40, 1}, {100, 1}};
 static const Pt strt_tbl[] = {{-100, 1.2}, {0, 1.2}, {15, 1.7}, {20, 1.2}, {35, 0.25}, {55, 0}, {500, 0}};
@@ -148,9 +150,9 @@ static void update() {
       if (t > 2 && t <= START_SEQ_TIME) starter_cmd(e, true);
       static double lit_t[3] = {-1, -1, -1};
       if (burn[e] > 0) { if (lit_t[e] < 0) lit_t[e] = time_now; } else lit_t[e] = -1;
-      if ((rpm[e] > RPM_APD_OFF && lit_t[e] >= 0 && time_now - lit_t[e] >= 3) || t > START_SEQ_TIME) {
+      if ((n2_cockpit_pct(rpm[e]) >= N2_STARTER_OFF_GAUGE && lit_t[e] >= 0 && time_now - lit_t[e] >= 3) || t > START_SEQ_TIME) {
         log("start: engine %d sequence ends after %.0f s (%s), N2 %.1f, burning %g, stop lever %.2f", e + 1, t,
-            t > START_SEQ_TIME ? "56 s limit" : "N2 above 34 %", rpm[e], burn[e], stop[e]);
+            t > START_SEQ_TIME ? "56 s limit" : "tachometer N2 42 %", rpm[e], burn[e], stop[e]);
         starter_cmd(e, false);
         if (e < 2) ign(e, 0);
         eng_starting[e] = false;

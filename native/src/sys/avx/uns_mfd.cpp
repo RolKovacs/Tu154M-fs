@@ -16,7 +16,7 @@ static const int MFD_RANGES[7] = {5, 10, 20, 40, 80, 160, 320};
 struct Geo { double x, y, r; };
 static const Geo GEO_ARC{384, 162.3, 369.6}, GEO_ROSE{384, 274, 230}, GEO_I_ARC{384, 88, 354}, GEO_I_ROSE{384, 238, 196};
 
-static const SimRef s_xpwx{"sim/cockpit2/EFIS/EFIS_weather_mode", -1}, s_xprng{"sim/cockpit/switches/EFIS_map_range_selector", -1};
+static const SimRef s_xpwx{"sim/cockpit2/EFIS/EFIS_weather_mode", -1};
 static const SimRef s_elev{"sim/flightmodel/position/elevation", -1}, s_vvi{"sim/flightmodel/position/vh_ind_fpm", -1};
 static const SimRef s_oat{"sim/weather/temperature_ambient_c", -1}, s_palt{"sim/flightmodel2/position/pressure_altitude", -1};
 
@@ -435,7 +435,6 @@ void mfd_update(double dt) {
   bool booted = M.boot >= clicks::MFD_BOOT_END && M.boot_ack;
   S.fms_ok = mfd_fms_ok();
   bool wx = get(D_mfd_wx) == 1 && M.page == clicks::MFD_MAP && booted;
-  if (wx) set(D_mfd_range, clamp(s_xprng.get() + 1, 1, 7 - 1));
   set(D_mfd_wx_inst, (wx && s_xpwx.get() >= 1 && M.test_t <= 0) ? (get(D_mfd_arc) == 1 ? 1 : 2) : 0);
   int ri = (int)clamp(get(D_mfd_range), 0, 6);
   int rng = MFD_RANGES[ri];

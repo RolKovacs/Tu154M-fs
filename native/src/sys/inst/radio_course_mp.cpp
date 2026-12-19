@@ -77,12 +77,14 @@ static void upd(int n) {
   P(I.nav_left, lk); P(I.nav_right, rk);
   if (MASTER) {
     if (power) {
-      double dL = lk - s.knob_last_L, dR = rk - s.knob_last_R;
+      double dL = lk - s.knob_last_L;
       if (std::fabs(dL) < 10) freq_100 += dL;
-      if (std::fabs(dR) < 5) freq_10 += 5 * dR;
     }
+    double dR = rk - s.knob_last_R;
+    dR -= 36 * std::floor(dR / 36 + 0.5);
+    if (std::fabs(dR) < 5) freq_10 += 5 * dR;
     if (freq_100 > 117) freq_100 = 108; else if (freq_100 < 108) freq_100 = 117;
-    if (freq_10 > 95) freq_10 = 0; else if (freq_10 < 0) freq_10 = 95;
+    if (freq_10 > 95 || freq_10 < 0) freq_10 -= 100 * std::floor(freq_10 / 100);
     const double f_new = freq_100 * 100 + freq_10;
     if (std::fabs(f_new - freq_in) > 0.5) { sim_set_force(I.frequency.n, f_new, I.frequency.i); s.pend_v = f_new; s.pend_t = run_time(); }
   }

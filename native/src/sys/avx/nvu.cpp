@@ -191,6 +191,7 @@ static void update(double passed) {
   }
   double gpk = get(D_tks_course_gpk), corr = get(D_gauges_misc_compas_knob), slip = get(D_nvu_diss_slip_angle);
   double TAS = get(D_svs_true_airspeed);
+  if (TAS <= 10.5) TAS = 0;
   const double R = M_PI / 180;
   if (power) {
     if (get(D_switchers_ovhd_nvu_calc_set) != 1) {

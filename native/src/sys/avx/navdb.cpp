@@ -640,6 +640,12 @@ static void cifp_parse(CifpOwn *P, const char *data, unsigned len) {
     std::string sect = line.substr(0, c), rest = line.substr(c + 1);
     bool up = true; for (char ch : sect) if (!(ch >= 'A' && ch <= 'Z')) up = false;
     if (!up) continue;
+    if (sect == "FIXPOS") {
+      char id[16] = "", reg[8] = ""; double la = 0, lo = 0;
+      if (sscanf(rest.c_str(), "%15[^,],%7[^,],%lf,%lf", id, reg, &la, &lo) == 4) add_proc_fix(trim(id).c_str(), trim(reg).c_str(), la, lo);
+      else if (sscanf(rest.c_str(), "%15[^,],,%lf,%lf", id, &la, &lo) == 3) add_proc_fix(trim(id).c_str(), "", la, lo);
+      continue;
+    }
     if (sect == "RWY") {
       size_t i = 0;
       if (rest.compare(0, 2, "RW") != 0) continue;

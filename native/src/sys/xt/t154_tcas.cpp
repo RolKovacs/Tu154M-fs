@@ -84,7 +84,8 @@ void tcas() {
   }
   {
     const double tm = xg(D_switchers_tcas_tcas_mode);
-    if (tcas_mode_written > -98 && tm != tcas_mode_written && tm >= -1 && xg(D_simc_tcas2000_tcas_pwr) >= 1) xs(D_simc_tcas2000_mode, tm < 3 ? tm : tm + 1);
+    const bool testing = tcas_test_start > 1 || xg(D_simc_tcas2000_cas67_screen_test) != 0;
+    if (tcas_mode_written > -98 && tm != tcas_mode_written && tm >= -1 && !testing && xg(D_simc_tcas2000_tcas_pwr) >= 1) xs(D_simc_tcas2000_mode, tm < 3 ? tm : tm + 1);
   }
   double mode = xg(D_simc_tcas2000_mode);
   tcas_mode_written = mode < 3 ? mode : mode - 1;
@@ -96,8 +97,8 @@ void tcas() {
     if (mode == -1 && tcas_test_start < 1) tcas_test_start = 8;
     if (tcas_test_start > 1) {
       tcas_test_start = tcas_test_start - xg(D_time_frame_time);
-      if (tcas_test_start < 2 && xg(D_simc_tcas2000_mode) == -1) {
-        xs(D_simc_tcas2000_mode, 0);
+      if (tcas_test_start < 2) {
+        if (xg(D_simc_tcas2000_mode) == -1) xs(D_simc_tcas2000_mode, 0);
         xs(D_simc_tcas2000_cas67_screen_test, 0);
       }
       if (xg(D_simc_tcas2000_tcas_pwr) == 0) {

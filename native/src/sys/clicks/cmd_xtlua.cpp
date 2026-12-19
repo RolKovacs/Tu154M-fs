@@ -130,10 +130,14 @@ HND(vhf2_mhz_dn) {
     set(r_vhf2new_left_rot, get(r_vhf2new_left_rot) - 1);
   }
 }
-HND(nav1_fine_up) { UNUSED; if (phase == 0) sim_once("sim/radios/actv_nav1_fine_up"); }
-HND(nav1_fine_dn) { UNUSED; if (phase == 0) sim_once("sim/radios/actv_nav1_fine_down"); }
-HND(nav2_fine_up) { UNUSED; if (phase == 0) sim_once("sim/radios/actv_nav2_fine_up"); }
-HND(nav2_fine_dn) { UNUSED; if (phase == 0) sim_once("sim/radios/actv_nav2_fine_down"); }
+static void nav_fine(int n, double dir) {
+  static D k[2] = {D_rotary_ovhd_nav_1_right, D_rotary_ovhd_nav_2_right};
+  set(k[n], get(k[n]) + dir);
+}
+HND(nav1_fine_up) { UNUSED; if (phase == 0) nav_fine(0, 1); }
+HND(nav1_fine_dn) { UNUSED; if (phase == 0) nav_fine(0, -1); }
+HND(nav2_fine_up) { UNUSED; if (phase == 0) nav_fine(1, 1); }
+HND(nav2_fine_dn) { UNUSED; if (phase == 0) nav_fine(1, -1); }
 
 static void radio_init() {
   r_bus27l = dref("tu154b2/custom/elec/bus27_volt_left");

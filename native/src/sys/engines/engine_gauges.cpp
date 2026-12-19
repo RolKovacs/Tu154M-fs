@@ -575,3 +575,5 @@ static void update() {
 }}
 
 T154_SYSTEM(engine_gauges, 152, ::t154::engine_gauges::init, ::t154::engine_gauges::update)
+
+namespace t154 { double n2_cockpit_pct(double sim_n2) { return ::t154::engine_gauges::n2_native_to_real(sim_n2); } }
